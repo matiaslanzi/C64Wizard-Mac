@@ -10,6 +10,7 @@ and run and debugged in [VICE](https://vice-emu.sourceforge.io/).
 
 ## Features
 
+- Several projects open at once, each in its own window with its own build and debugger.
 - Kick Assembler and BASIC V2 editors with highlighting, a minimap, find and replace in the
   project, and source tools (renumber, re-indent).
 - Build and run in VICE, and a source-level debugger: breakpoints with conditions,

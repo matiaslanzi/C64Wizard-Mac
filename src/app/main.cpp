@@ -29,7 +29,8 @@ int main(int argc, char* argv[]) {
   ThemeManager::instance().apply();   // appearance, color scheme and editor font from the settings
   MainWindow w;
   w.show();
-  if (!files.isEmpty()) w.openProject(files.first());
+  // each project named on the command line opens in a window of its own
+  for (const QString& f : files) w.openProjectWindow(f);
 
   // the first-run setup, once the splash is closed (or right away without one)
   auto runSetup = [&w] {

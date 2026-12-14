@@ -330,6 +330,17 @@ New Project… or Project > Project Settings… (stored in the `.c64proj` as `"m
 - `.c64` export keeps the machine; the model and the VIC-20 memory expansion go in a block of
   C64Wizard's own that other loaders skip.
 
+## Several projects at once
+
+Every project opens in a window of its own, so several can be open side by side. File > New
+Project, Open Project, Open Recent, the samples, the tutorials and a dropped `.c64proj` open
+in a new window when the current one already has a project, and in the current window when it
+is empty. A project that is already open brings its window to the front. File > New Window
+and File > Close Window (Cmd+W) open and close windows. The Window menu and Project > Open
+Projects list the open projects and switch between them. Each window has its own tabs, build,
+emulator and debugger (each debugger session uses a free monitor port, so two can debug at
+once); preferences and the recent list are shared.
+
 ## Project files
 
 `*.c64proj` is plain JSON so it diffs well in git. Its `format` is `c64wizard-project` and its

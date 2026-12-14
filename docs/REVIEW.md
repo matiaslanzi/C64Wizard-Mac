@@ -56,7 +56,7 @@ cmake/       helper scripts
 
 | Area | Main classes |
 |---|---|
-| Window, projects, menus | `MainWindow` (the largest file), `Preferences`/`ToolPaths`, `SetupWizard`, `Branding` |
+| Window, projects, menus | `MainWindow` (the largest file), `ProjectWindows.cpp` (one window per project, the Window menu), `Preferences`/`ToolPaths`, `SetupWizard`, `Branding` |
 | Source editing | `CodeEditor` (with the minimap), `FindBar`, `FindInProject`, `TextSearch`, `EditTools` |
 | Debugging (VICE) | `ViceConnection`, `DebugSession` (`DebugSession.cpp`), `DebugDocks`, `DebugViews` |
 | Debugging (Retro Debugger) | `RetroDebuggerLink` (its own WebSocket framing), `DebugSessionRetro.cpp` |
@@ -69,14 +69,14 @@ cmake/       helper scripts
 
 ### Tests
 
-`ctest` runs 222 tests. GoogleTest registers each core test separately, and each QtTest GUI
+`ctest` runs 223 tests. GoogleTest registers each core test separately, and each QtTest GUI
 suite counts as one test.
 
 - Core (`c64core_tests`, `debugsession_tests`): PixelOps, Bitmap, ViceMonitor, Machine,
   ScreenOps, DebugInfo, Theme, Project, Disk/D64, DebugTools, Tape, BASIC tools, Retro
   Debugger, KickAss, Rel, Gcr, Gif, Disassembler and others.
 - GUI (`tests/gui`): gui, setup, find, edittools, minimap, debug, graphics, screen, bitmap,
-  media, tape, g64_rel, hexedit, byteops, search, machines, theme, help, tutorials, ultimate,
+  media, tape, g64_rel, hexedit, byteops, search, machines, theme, help, tutorials, windows, ultimate,
   ultimate_gui (against a fake Ultimate HTTP server; its hardware tests also run in VICE).
 
 ```bash
@@ -131,6 +131,18 @@ from `build/bin/C64Wizard.app`.
   come back, including byte, media and graphics tabs. *Auto [gui].*
 - [ ] **Project tree.** Use Add Files…, Remove from Project, Set as Main Document, and Open
   With > Byte Editor. *Auto [gui]; clicked.*
+- [ ] **Several projects.**
+  1. With a project open, use File > Open Project… on another one. Expected: it opens in a new
+     window; the first window keeps its project and tabs.
+  2. File > New Project… and Help > Open Sample Project. Expected: each in a new window.
+  3. Open a project that is already open. Expected: its window comes to the front, no copy.
+  4. Window menu and Project > Open Projects. Expected: every open project, the current one
+     checked; choosing one brings its window forward.
+  5. Build and Run in two windows (a C64 and a VIC-20 project). Expected: each runs in its own
+     emulator. Debug both at once. Expected: each window's debugger stops at its breakpoints.
+  6. File > Close Window. Expected: only that window closes.
+
+  *Auto [windows]; 5 by hand.*
 - [ ] **C64 Studio projects.**
   1. Open a C64 Studio `.c64` project. Expected: it is imported, and the Output panel warns
      that its sources use C64 Studio's own assembler.

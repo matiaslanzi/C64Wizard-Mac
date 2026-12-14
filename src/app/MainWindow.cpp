@@ -382,6 +382,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
       ->setObjectName("actionNewProject");
   file->addAction(tr("New &File…"), QKeySequence::New, this, &MainWindow::onNewFile);
   file->addSeparator();
+  file->addAction(tr("New &Window"), this, [this] { newWindow(); })->setObjectName("actionNewWindow");
   file->addAction(tr("&Open Project…"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_O), this, &MainWindow::onOpen);
   m_recentMenu = file->addMenu(tr("Open &Recent"));
   m_recentMenu->setObjectName("menuOpenRecent");
@@ -419,6 +420,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     }
   });
   prefs->setMenuRole(QAction::PreferencesRole);
+  file->addAction(tr("&Close Window"), QKeySequence::Close, this, &QWidget::close)->setObjectName("actionCloseWindow");
   QAction* quit = file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
   quit->setMenuRole(QAction::QuitRole);
 
@@ -584,6 +586,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
       a->setToolTip(a->text().remove('&') + " (" + a->shortcut().toString(QKeySequence::NativeText) + ")");
 
   QMenu* help = menuBar()->addMenu(tr("&Help"));
+  addWindowMenu(help->menuAction());   // Window: the open project windows (ProjectWindows.cpp)
   QAction* helpAction =
       help->addAction(tr("C64Wizard Help"), this, [this] { help::HelpWindow::showHelp(this, help::contextTopic(this)); });
   helpAction->setObjectName("actionHelp");
@@ -591,7 +594,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   QMenu* samplesMenu = help->addMenu(tr("Open &Sample Project"));
   samplesMenu->setObjectName("menuSamples");
   for (const QString& sample : sampleProjectNames()) {
-    QAction* a = samplesMenu->addAction(sample, this, [this, sample] { openSampleProject(sample); });
+    QAction* a = samplesMenu->addAction(sample, this, [this, sample] {
+      openInWindow([sample](MainWindow* w) { return !w->openSampleProject(sample).isEmpty(); });
+    });
     a->setObjectName("actionSample" + sample);
   }
   if (samplesMenu->isEmpty()) samplesMenu->addAction(tr("(no samples found)"))->setEnabled(false);
@@ -599,8 +604,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     const tutorials::Tutorial t = tutorials::load(key);
     QMenu* menu = help->addMenu(t.valid() ? t.title : QString(key) + " tutorial");
     menu->setObjectName(QString("menuTutorial_") + key);
-    tutorials::fillMenu(menu, t,
-                        [this](const tutorials::Tutorial& tt, const tutorials::Lesson& l) { openTutorialLesson(tt, l); });
+    tutorials::fillMenu(menu, t, [this](const tutorials::Tutorial& tt, const tutorials::Lesson& l) {
+      openInWindow([&tt, &l](MainWindow* w) { return !w->openTutorialLesson(tt, l).isEmpty(); });
+    });
   }
   help->addSeparator();
   QAction* setupAction = help->addAction(tr("Setup Wizard…"), this, &MainWindow::runSetupWizard);
@@ -858,7 +864,9 @@ void MainWindow::onNewProject() {
   const QString parent = QFileDialog::getExistingDirectory(this, tr("Choose where to create the \"%1\" folder").arg(name), start);
   if (parent.isEmpty()) return;
 
-  createProject(name, parent, machine, memory);
+  // a window that already has a project keeps it: the new one gets a window of its own
+  MainWindow* target = m_project ? newWindow() : this;
+  if (target->createProject(name, parent, machine, memory).isEmpty() && target != this) target->close();
 }
 
 void MainWindow::fillMachineCombos(QComboBox* machineBox, QComboBox* modelBox, c64::MachineType current, const QString& model,
@@ -1374,7 +1382,7 @@ void MainWindow::onOpen() {
   const QString path =
       QFileDialog::getOpenFileName(this, tr("Open Project"), m_baseDir,
                                    tr("Projects (*.c64proj *.c64);;C64Wizard project (*.c64proj);;C64 Studio project (*.c64)"));
-  if (!path.isEmpty()) openProject(path);
+  if (!path.isEmpty()) openProjectWindow(path);
 }
 
 void MainWindow::onOpenFile() {
@@ -1716,7 +1724,7 @@ void MainWindow::dropEvent(QDropEvent* event) {
   event->acceptProposedAction();
   for (const QString& f : files) {
     const QString suffix = QFileInfo(f).suffix().toLower();
-    if (suffix == "c64proj" || suffix == "c64") openProject(f);
+    if (suffix == "c64proj" || suffix == "c64") openProjectWindow(f);
     else openFile(f);
   }
 }
@@ -1735,6 +1743,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     while (m_debug->isActive() && t.elapsed() < 2000) QApplication::processEvents(QEventLoop::AllEvents, 50);
   }   // if it is still running, the session's destructor stops its process group
   stopC64Debugger();
+  setProperty("c64wClosed", true);   // no longer one of windows(), though not deleted yet
   event->accept();
 }
 
@@ -2989,7 +2998,7 @@ void MainWindow::fillRecentMenu() {
         QMessageBox::warning(this, tr("Open Recent"), tr("%1 no longer exists.").arg(path));
         return;
       }
-      openProject(path);
+      openProjectWindow(path);
     });
     a->setToolTip(path);
     a->setStatusTip(path);

@@ -25,7 +25,7 @@ Settings…. See [Machines](machines.md).
 ## Writing and running code
 
 - [Projects and files](projects.md): the project tree, the main document, adding files,
-  importing `.c64` projects.
+  several projects at once (one window each), importing `.c64` projects.
 - [The source editor](source-editor.md): editing Kick Assembler and BASIC.
 - [Find and replace](find-replace.md): in one file or across the whole project.
 - [Source tools](editing-tools.md): renumber BASIC lines, re-indent assembler, comments, number bases.

@@ -59,6 +59,7 @@ add_library(c64wizard_app STATIC
   ThemesPage.cpp
   ThemesPage.hpp
   MainWindowUltimate.cpp
+  ProjectWindows.cpp
   UltimatePanel.cpp
   UltimatePanel.hpp
   UltimateWatch.cpp

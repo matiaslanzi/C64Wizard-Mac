@@ -24,6 +24,25 @@ first Kick Assembler source you add becomes the main document. Change it with
 The one exception is BASIC: when a `.bas` file is in the front tab, Cmd+B and Cmd+R build that
 file on its own. See [Building](building.md).
 
+## Several projects at once
+
+Each project opens in a window of its own, so you can have as many projects open as you like,
+side by side. Opening or creating a project never closes the one you have open:
+
+- **File > New Project…**, **File > Open Project…**, **File > Open Recent**, **Help > Open
+  Sample Project**, the tutorials and a `.c64proj` dropped on the window open in a **new
+  window** when this window already has a project. In an empty window they open right there.
+- Opening a project that is already open brings its window to the front instead of opening it
+  twice.
+- **File > New Window** opens an empty window; **File > Close Window** (Cmd+W) closes one, asking
+  about unsaved changes first. The other windows stay open.
+- The **Window** menu and **Project > Open Projects** list every open project. The one you are
+  in has a check mark; choose another to bring its window to the front.
+
+Each window is complete on its own: its own tabs, Project panel, build, emulator and debugger.
+Build, Run and Debug in a window work on that window's project, so two projects can even be
+debugged in VICE at the same time.
+
 ## Making and adding files
 
 - **File > New Project…** (Shift+Cmd+N): a folder with a `.c64proj` and a starter `main.asm`.
@@ -37,7 +56,8 @@ file on its own. See [Building](building.md).
 
 ## Opening and saving
 
-- **File > Open Project…** (Shift+Cmd+O) and **File > Open Recent**.
+- **File > Open Project…** (Shift+Cmd+O) and **File > Open Recent**. A window that already has
+  a project keeps it: the other project gets its own window.
 - **File > Save** (Cmd+S) saves the front tab; **Save All** (Option+Cmd+S) saves every tab
   and the project. Building saves everything first.
 - **File > Save Project As…** (Shift+Cmd+S) writes the project file under a new name.

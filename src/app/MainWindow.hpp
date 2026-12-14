@@ -49,7 +49,26 @@ class MainWindow : public QMainWindow {
   Q_OBJECT
 public:
   explicit MainWindow(QWidget* parent = nullptr);
+  // Opens a project in this window, replacing the one it had.
   bool openProject(const QString& path);
+
+  // ---- one window per project (ProjectWindows.cpp)
+  // Each project opens in a window of its own, so several projects can be open side by side,
+  // each with its own tabs, build, emulator and debugger. File > Open Project, Open Recent,
+  // New Project, the samples, the tutorials and projects dropped from Finder use these.
+  //
+  // Opens the project here when this window has none, brings the window that already has it
+  // to the front, or else opens it in a new window. Returns that window (null on failure).
+  MainWindow* openProjectWindow(const QString& path);
+  // A new, empty window (File > New Window), placed a little below and right of this one.
+  // It shares this window's test hooks.
+  MainWindow* newWindow();
+  // Runs open on this window when it has no project, else on a new window. The new window is
+  // closed again if open fails, or if another window already had the same project.
+  MainWindow* openInWindow(const std::function<bool(MainWindow*)>& open);
+  // every main window of the app, in the order they were opened
+  static QList<MainWindow*> windows();
+  QString projectPath() const { return m_projectPath; }   // empty: no project, or not saved yet
   bool saveProject();   // also remembers which documents are open
   CodeEditor* openFile(const QString& path);   // graphics files open a graphics editor (returns null)
   DocumentEditor* openGraphics(const QString& path);
@@ -218,6 +237,7 @@ private:
   void jumpToDiagnostic(QTreeWidgetItem* item);
   void log(const QString& line);
 
+  void addWindowMenu(QAction* before);
   void addRecentProject(const QString& path);
   void fillRecentMenu();
 
