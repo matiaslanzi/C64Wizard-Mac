@@ -1,0 +1,299 @@
+{
+  "title": "Assembly Tutorial",
+  "parts": [
+    {
+      "title": "Part 1. First steps",
+      "lessons": [
+        {
+          "dir": "a01-border-flash",
+          "title": "1. Your first program: inc $d020"
+        },
+        {
+          "dir": "a02-basic-stub",
+          "title": "2. Starting from BASIC: the BASIC stub"
+        },
+        {
+          "dir": "a03-registers",
+          "title": "3. The CPU: registers A, X and Y"
+        },
+        {
+          "dir": "a04-loops-branches",
+          "title": "4. Loops, branches and the status flags"
+        },
+        {
+          "dir": "a05-addressing-modes",
+          "title": "5. Addressing modes"
+        },
+        {
+          "dir": "a06-subroutines-stack",
+          "title": "6. Subroutines and the stack"
+        },
+        {
+          "dir": "a07-memory-map",
+          "title": "7. The C64 memory map"
+        }
+      ]
+    },
+    {
+      "title": "Part 2. Screen and keyboard",
+      "lessons": [
+        {
+          "dir": "a08-screen-color-ram",
+          "title": "8. Screen RAM and color RAM"
+        },
+        {
+          "dir": "a09-print-text",
+          "title": "9. Printing text and clearing the screen fast"
+        },
+        {
+          "dir": "a10-kernal",
+          "title": "10. Using the KERNAL: CHROUT, GETIN and friends"
+        },
+        {
+          "dir": "a11-keyboard-joystick",
+          "title": "11. Reading the keyboard and joystick"
+        },
+        {
+          "dir": "a12-print-numbers",
+          "title": "12. Printing numbers in hex and decimal"
+        }
+      ]
+    },
+    {
+      "title": "Part 3. Maths and data",
+      "lessons": [
+        {
+          "dir": "a13-16bit-maths",
+          "title": "13. 16-bit addition and subtraction"
+        },
+        {
+          "dir": "a14-multiply-divide",
+          "title": "14. Multiplication and division"
+        },
+        {
+          "dir": "a15-lookup-tables",
+          "title": "15. Lookup tables (and generating them)"
+        },
+        {
+          "dir": "a16-pointers",
+          "title": "16. Zero-page pointers and indirect addressing"
+        },
+        {
+          "dir": "a17-random-numbers",
+          "title": "17. Random numbers with the SID"
+        }
+      ]
+    },
+    {
+      "title": "Part 4. Interrupts and timing",
+      "lessons": [
+        {
+          "dir": "a18-irq-basics",
+          "title": "18. What an interrupt is: the IRQ vector"
+        },
+        {
+          "dir": "a19-raster-irq",
+          "title": "19. Raster interrupts"
+        },
+        {
+          "dir": "a20-raster-bars",
+          "title": "20. Raster bars"
+        },
+        {
+          "dir": "a21-multi-splits",
+          "title": "21. Several raster splits on one screen"
+        },
+        {
+          "dir": "a22-banking",
+          "title": "22. Turning off the ROMs: $01 and your own vectors"
+        },
+        {
+          "dir": "a23-cia-timers-nmi",
+          "title": "23. CIA timers and NMI"
+        },
+        {
+          "dir": "a24-cycles-badlines",
+          "title": "24. Cycle counting and badlines"
+        },
+        {
+          "dir": "a25-stable-double-irq",
+          "title": "25. Stable raster: the double IRQ method"
+        },
+        {
+          "dir": "a26-stable-timer",
+          "title": "26. Stable raster: the timer method"
+        }
+      ]
+    },
+    {
+      "title": "Part 5. VIC-II graphics",
+      "lessons": [
+        {
+          "dir": "a27-custom-charset",
+          "title": "27. Custom character sets"
+        },
+        {
+          "dir": "a28-multicolor-ecm",
+          "title": "28. Multicolor and extended color characters"
+        },
+        {
+          "dir": "a29-vic-banks",
+          "title": "29. VIC-II banks: $dd00 and $d018"
+        },
+        {
+          "dir": "a30-bitmap",
+          "title": "30. Bitmap graphics"
+        },
+        {
+          "dir": "a31-smooth-scroll",
+          "title": "31. Smooth scrolling"
+        },
+        {
+          "dir": "a32-fullscreen-scroll",
+          "title": "32. A full-screen scroller"
+        }
+      ]
+    },
+    {
+      "title": "Part 6. Sprites",
+      "lessons": [
+        {
+          "dir": "a33-first-sprite",
+          "title": "33. Your first sprite"
+        },
+        {
+          "dir": "a34-sprite-modes",
+          "title": "34. Multicolor, expanded and behind the text"
+        },
+        {
+          "dir": "a35-sprite-joystick",
+          "title": "35. Moving sprites with the joystick"
+        },
+        {
+          "dir": "a36-sprite-collisions",
+          "title": "36. Sprite collisions"
+        },
+        {
+          "dir": "a37-sprite-animation",
+          "title": "37. Sprite animation"
+        },
+        {
+          "dir": "a38-sprites-in-border",
+          "title": "38. Sprites in the border"
+        },
+        {
+          "dir": "a39-multiplexing",
+          "title": "39. Sprite multiplexing: more than 8 sprites"
+        }
+      ]
+    },
+    {
+      "title": "Part 7. Sound",
+      "lessons": [
+        {
+          "dir": "a40-sid-note",
+          "title": "40. Playing a note on the SID"
+        },
+        {
+          "dir": "a41-sid-filter",
+          "title": "41. Waveforms, envelopes and the filter"
+        },
+        {
+          "dir": "a42-sound-effects",
+          "title": "42. Sound effects in an interrupt"
+        },
+        {
+          "dir": "a43-music-irq",
+          "title": "43. Music in an interrupt: init, play and .sid files"
+        },
+        {
+          "dir": "a44-music-player",
+          "title": "44. A tiny music player with instruments"
+        }
+      ]
+    },
+    {
+      "title": "Part 8. Memory techniques",
+      "lessons": [
+        {
+          "dir": "a45-fast-copy",
+          "title": "45. Fast copying and filling"
+        },
+        {
+          "dir": "a46-speedcode",
+          "title": "46. Unrolled loops and speedcode"
+        },
+        {
+          "dir": "a47-self-modifying",
+          "title": "47. Self-modifying code"
+        },
+        {
+          "dir": "a48-ram-under-rom",
+          "title": "48. The RAM under the ROMs: patching BASIC"
+        },
+        {
+          "dir": "a49-disk-load",
+          "title": "49. Saving and loading files with the KERNAL"
+        },
+        {
+          "dir": "a50-packing",
+          "title": "50. Packing data: RLE and crunchers"
+        }
+      ]
+    },
+    {
+      "title": "Part 9. Demo effects",
+      "lessons": [
+        {
+          "dir": "a51-side-borders",
+          "title": "51. Opening the side borders"
+        },
+        {
+          "dir": "a52-ghost-byte",
+          "title": "52. The ghost byte"
+        },
+        {
+          "dir": "a53-fld",
+          "title": "53. FLD: pushing the screen down"
+        },
+        {
+          "dir": "a54-dycp",
+          "title": "54. DYCP: a sine wave scroller"
+        },
+        {
+          "dir": "a55-plasma",
+          "title": "55. A plasma"
+        },
+        {
+          "dir": "a56-fli",
+          "title": "56. FLI: two new colors on every line"
+        },
+        {
+          "dir": "a57-digi",
+          "title": "57. Digital samples through the SID"
+        },
+        {
+          "dir": "a58-illegal-opcodes",
+          "title": "58. Illegal opcodes"
+        }
+      ]
+    },
+    {
+      "title": "Part 10. Projects",
+      "lessons": [
+        {
+          "dir": "a59-kick-tools",
+          "title": "59. Kick Assembler power tools"
+        },
+        {
+          "dir": "a60-game",
+          "title": "60. A complete game: Meteor Run"
+        },
+        {
+          "dir": "a61-demo-intro",
+          "title": "61. A demo intro"
+        }
+      ]
+    }
+  ]
+}

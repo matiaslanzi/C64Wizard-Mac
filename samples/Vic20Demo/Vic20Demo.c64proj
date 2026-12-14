@@ -1,0 +1,83 @@
+{
+  "format": "c64wizard-project",
+  "version": 1,
+  "name": "Vic20Demo",
+  "machine": "vic20",
+  "mainDocument": "main.asm",
+  "currentConfig": "Default",
+  "tools": {
+    "build": "",
+    "run": "",
+    "debugPort": 6510
+  },
+  "configs": [
+    {
+      "name": "Default",
+      "defines": "",
+      "debugStartAddress": ""
+    }
+  ],
+  "elements": [
+    {
+      "type": "asm",
+      "name": "main.asm",
+      "file": "main.asm",
+      "assembler": "kickassembler",
+      "target": {
+        "type": "prg",
+        "file": "",
+        "startAddress": ""
+      },
+      "open": true,
+      "configs": {
+        "Default": {
+          "preBuild": "",
+          "customBuild": "",
+          "postBuild": "",
+          "debugFile": "",
+          "debugFileType": "none",
+          "preBuildChain": {
+            "active": false,
+            "entries": []
+          },
+          "postBuildChain": {
+            "active": false,
+            "entries": []
+          }
+        }
+      }
+    }
+  ],
+  "watches": [
+    {
+      "name": "counter",
+      "size": 1,
+      "displayType": 2,
+      "displayMemory": false,
+      "indexedX": false,
+      "indexedY": false,
+      "literal": false,
+      "address": 0,
+      "bigEndian": false
+    },
+    {
+      "name": "$900f",
+      "size": 1,
+      "displayType": 0,
+      "displayMemory": false,
+      "indexedX": false,
+      "indexedY": false,
+      "literal": true,
+      "address": 36879,
+      "bigEndian": false
+    }
+  ],
+  "breakpoints": [
+    {
+      "file": "main.asm",
+      "line": 56,
+      "condition": "counter == 3"
+    }
+  ],
+  "watchpoints": []
+}

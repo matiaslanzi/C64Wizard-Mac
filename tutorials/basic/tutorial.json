@@ -1,0 +1,185 @@
+{
+  "title": "BASIC Tutorial",
+  "parts": [
+    {
+      "title": "Part 1. First steps",
+      "lessons": [
+        {
+          "dir": "b01-print-colors",
+          "title": "1. PRINT, colors and the screen"
+        },
+        {
+          "dir": "b02-variables",
+          "title": "2. Variables, numbers and strings"
+        },
+        {
+          "dir": "b03-input-get",
+          "title": "3. INPUT and GET: talking to the user"
+        },
+        {
+          "dir": "b04-if-goto",
+          "title": "4. IF, GOTO and making decisions"
+        },
+        {
+          "dir": "b05-for-loops",
+          "title": "5. FOR loops"
+        },
+        {
+          "dir": "b06-gosub",
+          "title": "6. GOSUB and structuring a program"
+        }
+      ]
+    },
+    {
+      "title": "Part 2. Working with data",
+      "lessons": [
+        {
+          "dir": "b07-arrays",
+          "title": "7. Arrays and DIM"
+        },
+        {
+          "dir": "b08-strings",
+          "title": "8. String functions"
+        },
+        {
+          "dir": "b09-read-data",
+          "title": "9. READ and DATA"
+        },
+        {
+          "dir": "b10-random",
+          "title": "10. Random numbers with RND"
+        },
+        {
+          "dir": "b11-maths",
+          "title": "11. Maths functions and number formatting"
+        }
+      ]
+    },
+    {
+      "title": "Part 3. Talking to the hardware",
+      "lessons": [
+        {
+          "dir": "b12-peek-poke",
+          "title": "12. PEEK and POKE: the memory map from BASIC"
+        },
+        {
+          "dir": "b13-colors",
+          "title": "13. Border, background and color RAM"
+        },
+        {
+          "dir": "b14-poke-drawing",
+          "title": "14. Drawing on the screen with POKE"
+        },
+        {
+          "dir": "b15-joystick",
+          "title": "15. Reading the joystick"
+        },
+        {
+          "dir": "b16-timing",
+          "title": "16. Timing with TI and TI$"
+        }
+      ]
+    },
+    {
+      "title": "Part 4. Graphics",
+      "lessons": [
+        {
+          "dir": "b17-petscii-art",
+          "title": "17. PETSCII art"
+        },
+        {
+          "dir": "b18-first-sprite",
+          "title": "18. Your first sprite"
+        },
+        {
+          "dir": "b19-moving-sprites",
+          "title": "19. Moving sprites"
+        },
+        {
+          "dir": "b20-collisions",
+          "title": "20. Sprite collisions"
+        },
+        {
+          "dir": "b21-custom-chars",
+          "title": "21. Custom characters"
+        },
+        {
+          "dir": "b22-hires-bitmap",
+          "title": "22. A hires bitmap"
+        }
+      ]
+    },
+    {
+      "title": "Part 5. Sound",
+      "lessons": [
+        {
+          "dir": "b23-first-sound",
+          "title": "23. Your first sound"
+        },
+        {
+          "dir": "b24-envelopes",
+          "title": "24. Envelopes and waveforms"
+        },
+        {
+          "dir": "b25-play-tune",
+          "title": "25. Playing a tune"
+        },
+        {
+          "dir": "b26-sound-effects",
+          "title": "26. Sound effects"
+        }
+      ]
+    },
+    {
+      "title": "Part 6. Files and disk",
+      "lessons": [
+        {
+          "dir": "b27-disk-drive",
+          "title": "27. Talking to the disk drive"
+        },
+        {
+          "dir": "b28-seq-files",
+          "title": "28. Sequential files: a high score table"
+        },
+        {
+          "dir": "b29-saving-data",
+          "title": "29. Saving and loading data"
+        }
+      ]
+    },
+    {
+      "title": "Part 7. Going faster",
+      "lessons": [
+        {
+          "dir": "b30-speed",
+          "title": "30. Making BASIC faster"
+        },
+        {
+          "dir": "b31-sys-usr",
+          "title": "31. Machine code from BASIC: SYS and USR"
+        },
+        {
+          "dir": "b32-basic-asm",
+          "title": "32. Mixing BASIC and assembly: a mini game"
+        }
+      ]
+    },
+    {
+      "title": "Part 8. Projects",
+      "lessons": [
+        {
+          "dir": "b33-guessing-game",
+          "title": "33. Project: a number guessing game"
+        },
+        {
+          "dir": "b34-arcade-game",
+          "title": "34. Project: a sprite arcade game"
+        },
+        {
+          "dir": "b35-text-adventure",
+          "title": "35. Project: a text adventure"
+        }
+      ]
+    }
+  ]
+}

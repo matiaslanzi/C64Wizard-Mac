@@ -1,0 +1,101 @@
+{
+  "format": "c64wizard-project",
+  "version": 1,
+  "name": "DebugDemo",
+  "machine": "c64",
+  "mainDocument": "main.asm",
+  "currentConfig": "Default",
+  "tools": {
+    "build": "",
+    "run": "",
+    "debugPort": 6510
+  },
+  "configs": [
+    {
+      "name": "Default",
+      "defines": "",
+      "debugStartAddress": ""
+    }
+  ],
+  "elements": [
+    {
+      "type": "asm",
+      "name": "main.asm",
+      "file": "main.asm",
+      "assembler": "kickassembler",
+      "target": {
+        "type": "prg",
+        "file": "",
+        "startAddress": ""
+      },
+      "open": true,
+      "configs": {
+        "Default": {
+          "preBuild": "",
+          "customBuild": "",
+          "postBuild": "",
+          "debugFile": "",
+          "debugFileType": "none",
+          "preBuildChain": {
+            "active": false,
+            "entries": []
+          },
+          "postBuildChain": {
+            "active": false,
+            "entries": []
+          }
+        }
+      }
+    }
+  ],
+  "watches": [
+    {
+      "name": "counter",
+      "size": 1,
+      "displayType": 2,
+      "displayMemory": false,
+      "indexedX": false,
+      "indexedY": false,
+      "literal": false,
+      "address": 0,
+      "bigEndian": false
+    },
+    {
+      "name": "$d020",
+      "size": 1,
+      "displayType": 0,
+      "displayMemory": false,
+      "indexedX": false,
+      "indexedY": false,
+      "literal": true,
+      "address": 53280,
+      "bigEndian": false
+    },
+    {
+      "name": "message",
+      "size": 14,
+      "displayType": 5,
+      "displayMemory": false,
+      "indexedX": false,
+      "indexedY": false,
+      "literal": false,
+      "address": 0,
+      "bigEndian": false
+    }
+  ],
+  "breakpoints": [
+    {
+      "file": "main.asm",
+      "line": 33,
+      "condition": "counter == 5"
+    }
+  ],
+  "watchpoints": [
+    {
+      "expression": "$d020",
+      "read": false,
+      "write": true,
+      "enabled": false
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+add_executable(c64w-build main.cpp)
+# --hwtest: hardware tests on the Ultimate or in VICE (needs the app's Qt Network parts, which
+# bring c64::core with them)
+if(TARGET c64_ultimate)
+  target_sources(c64w-build PRIVATE HwTestMain.cpp)
+  target_link_libraries(c64w-build PRIVATE c64_ultimate)
+  target_compile_definitions(c64w-build PRIVATE C64W_HWTEST=1)
+else()
+  target_link_libraries(c64w-build PRIVATE c64::core)
+endif()
+target_compile_options(c64w-build PRIVATE -Wall -Wextra -Wpedantic)

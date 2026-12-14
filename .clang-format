@@ -1,0 +1,20 @@
+# C64Wizard's C++ style: Google's, with wider lines. Run clang-format -i on changed files.
+BasedOnStyle: Google
+ColumnLimit: 130
+AccessModifierOffset: -2
+EmptyLineBeforeAccessModifier: Leave
+SpacesBeforeTrailingComments: 2
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AllowShortLambdasOnASingleLine: All
+DerivePointerAlignment: false
+PointerAlignment: Left
+IncludeBlocks: Preserve
+SortIncludes: Never
+MaxEmptyLinesToKeep: 1
+PenaltyReturnTypeOnItsOwnLine: 200
+PenaltyBreakBeforeFirstCallParameter: 100
+AlignTrailingComments:
+  Kind: Leave

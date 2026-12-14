@@ -1,0 +1,48 @@
+# The help's table of contents. A line without "|" starts a section;
+# "page-id | Title" lists help/page-id.md under it, in this order.
+Start here
+index | Welcome
+getting-started | Setting up C64Wizard
+first-program | Your first program
+Working with projects
+projects | Projects and files
+source-editor | The source editor
+find-replace | Find and replace
+editing-tools | Source tools: renumber, re-indent
+appearance | Appearance, color schemes and fonts
+building | Building with Kick Assembler
+running | Running in VICE
+ultimate-connect | Connecting to the Commodore 64 Ultimate
+ultimate | Running on a real C64 (Ultimate)
+hardware-tests | Hardware tests
+Debugging
+debugger | The debugger
+c64-debugger | C64 65XE NES Debugger
+Machines
+machines | Machines
+vic20 | VIC-20
+c128 | Commodore 128
+plus4 | Plus/4 and C16
+pet | PET
+cbm2 | CBM-II
+c64dtv | C64 DTV
+supercpu | C64 with a SuperCPU
+Graphics
+sprite-editor | Sprite editor
+charset-editor | Charset editor
+screen-editor | Character screen editor
+map-editor | Map editor
+bitmap-editor | Bitmap editor
+Disks and tapes
+media-manager | Media manager
+tapes | Datasette tapes (TAP)
+g64-disks | G64 disks (GCR)
+rel-files | REL files
+byte-editor | Byte editor
+Reference
+shortcuts | Keyboard shortcuts
+kick-assembler | Kick Assembler quick reference
+cpu-6510 | 6510 instruction set
+c64-memory-map | C64 memory map
+troubleshooting | Troubleshooting
+credits | Credits

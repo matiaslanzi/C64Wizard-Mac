@@ -1,0 +1,36 @@
+# build output (build/ is the working build; build/bin holds the app and c64w-build)
+build/
+build-*/
+cmake-build-*/
+dist/
+Testing/
+.cache/
+compile_commands.json
+# sample and tutorial projects build next to their sources
+samples/*/build/
+tutorials/**/build/
+# local settings and editor files
+CMakeUserPresets.json
+*.user
+.vscode/
+.idea/
+.worktrees/
+*.xcodeproj/
+*.xcworkspace/
+# macOS and temporary files
+.DS_Store
+._*
+*.log
+*.tmp
+*.swp
+*~
+# patches and backups never belong in the repository
+*.patch
+*.orig
+*.rej
+*.bak
+# Commodore ROMs are never committed (C64Wizard reads them from VICE)
+*.rom
+chargen-*.bin
+kernal-*.bin
+basic-*.bin

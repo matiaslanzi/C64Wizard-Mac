@@ -1,0 +1,31 @@
+{
+  "name": "HardwareTests sample",
+  "symbols": "build/main.vs",
+  "tests": [
+    {
+      "name": "starts and says it is ready",
+      "steps": [
+        { "run": "build/main.prg" },
+        { "waitScreen": "HARDWARE TESTS READY", "row": 0, "timeout": 8000 },
+        { "expectMemory": "marker", "bytes": "42" },
+        { "expectMemory": "keys", "bytes": "00 00 00" }
+      ]
+    },
+    {
+      "name": "counts a typed key",
+      "steps": [
+        { "type": "a" },
+        { "waitScreen": "KEY A", "row": 1, "timeout": 3000 },
+        { "expectMemory": "keys", "bytes": "01" }
+      ]
+    },
+    {
+      "name": "answers a command written into its memory",
+      "steps": [
+        { "write": "command", "bytes": "01" },
+        { "waitMemory": "result", "bytes": "2a", "timeout": 3000 },
+        { "expectMemory": "command", "bytes": "00" }
+      ]
+    }
+  ]
+}

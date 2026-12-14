@@ -1,0 +1,51 @@
+{
+  "format": "c64wizard-project",
+  "version": 1,
+  "name": "a51-side-borders",
+  "machine": "c64",
+  "mainDocument": "main.asm",
+  "currentConfig": "Default",
+  "tools": {
+    "build": "",
+    "run": "",
+    "debugPort": 6510
+  },
+  "configs": [
+    {
+      "name": "Default",
+      "defines": "",
+      "debugStartAddress": ""
+    }
+  ],
+  "elements": [
+    {
+      "type": "asm",
+      "name": "main.asm",
+      "file": "main.asm",
+      "assembler": "kickassembler",
+      "target": {
+        "type": "prg",
+        "file": "",
+        "startAddress": ""
+      },
+      "open": true,
+      "configs": {
+        "Default": {
+          "preBuild": "",
+          "customBuild": "",
+          "postBuild": "",
+          "debugFile": "",
+          "debugFileType": "none",
+          "preBuildChain": {
+            "active": false,
+            "entries": []
+          },
+          "postBuildChain": {
+            "active": false,
+            "entries": []
+          }
+        }
+      }
+    }
+  ]
+}
