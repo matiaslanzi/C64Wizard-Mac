@@ -16,6 +16,23 @@ source editor. Each file gets a tab; a dot (•) after the name means unsaved ch
 - The usual Mac editing keys work: Cmd+Z / Shift+Cmd+Z for undo and redo, Cmd+X, Cmd+C,
   Cmd+V, Option+arrows to move by word, Cmd+arrows to move to the start or end of a line or file.
 
+## Links and memory addresses
+
+Hold **Option** and click:
+
+- a **web address** (`https://…`, `http://…` or `www.…`, in a comment or anywhere else) to open
+  it in your default web browser;
+- a **memory address** such as `$d020`, `0xd020` or `53280` (in BASIC, `POKE 53280,0`) to open
+  the [Commodore Navigator memory map](https://commodorenavigator.com/memory-map.html) at that
+  address, which says what the address is for.
+
+While Option is held, the mouse turns into a pointing hand over anything that opens. The
+right-click menu has the same command (**Open Link** or **Open $D020 in the Memory Map**).
+
+Some numbers are not addresses and do nothing: an immediate value (`lda #$10`), a binary
+number (`%1010`), a digit in a label (`loop2`), a number larger than $FFFF and a BASIC line's
+own line number. The memory map is the C64's; for other machines the page may not match.
+
 ## Find and replace
 
 **Cmd+F** opens the find bar at the top of the editor, and **Shift+Cmd+F** searches the whole

@@ -14,6 +14,7 @@ standard function keys* is on in System Settings > Keyboard.
 | Cmd+S | Save |
 | Option+Cmd+S | Save All |
 | Shift+Cmd+S | Save Project As… |
+| Cmd+W | Close Window |
 | Cmd+, | Preferences |
 | Cmd+Q | Quit |
 
@@ -31,6 +32,7 @@ standard function keys* is on in System Settings > Keyboard.
 | Cmd+] / Cmd+[ | Indent / outdent (also Tab / Shift+Tab on selected lines) |
 | Ctrl+I or Shift+Cmd+I | Re-indent (assembler) |
 | Shift+Cmd+R | Renumber Lines… (BASIC) |
+| Option+click | Open a web address in the browser, or a memory address in the Commodore Navigator memory map |
 
 ## Find and replace
 

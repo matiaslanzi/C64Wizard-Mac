@@ -1,6 +1,8 @@
 // The source editor (see CodeEditor.hpp): highlighting, the gutter, the minimap.
 
 #include "CodeEditor.hpp"
+#include "Branding.hpp"
+#include "c64core/SourceLinks.hpp"
 
 #include "EditTools.hpp"
 #include "FindBar.hpp"
@@ -362,6 +364,7 @@ private:
 
 CodeEditor::CodeEditor(QWidget* parent) : QPlainTextEdit(parent) {
   setLineWrapMode(QPlainTextEdit::NoWrap);
+  viewport()->setMouseTracking(true);   // the pointing hand over links while Option is held
 
   m_lineNumbers = new LineNumberArea(this);
   m_minimap = new Minimap(this);
@@ -544,6 +547,7 @@ void CodeEditor::setMinimapVisible(bool on) {
 int CodeEditor::visibleLineCount() const { return std::max(1, viewport()->height() / std::max(1, fontMetrics().lineSpacing())); }
 
 void CodeEditor::keyPressEvent(QKeyEvent* event) {
+  if (event->key() == Qt::Key_Alt) updateLinkCursor(viewport()->mapFromGlobal(QCursor::pos()), event->modifiers());
   if (event->key() == Qt::Key_Escape && findBarVisible()) {
     m_findBar->close();
     return;
@@ -836,6 +840,55 @@ QString CodeEditor::wordAt(const QPoint& viewportPos) const {
   return w;
 }
 
+QUrl CodeEditor::linkAt(const QPoint& viewportPos) const {
+  const QTextCursor c = cursorForPosition(viewportPos);
+  if (!c.block().isValid()) return {};
+  // the core works on bytes: keep one byte per character so the column stays the same
+  const QString text = c.block().text();
+  std::string line(static_cast<std::size_t>(text.size()), '?');
+  for (qsizetype i = 0; i < text.size(); ++i)
+    if (text[i].unicode() < 128) line[static_cast<std::size_t>(i)] = static_cast<char>(text[i].unicode());
+  const int column = c.positionInBlock();
+  if (auto url = c64::links::urlAt(line, column)) return QUrl(QString::fromStdString(*url));
+  const bool basic = qobject_cast<BasicHighlighter*>(m_highlighter) != nullptr;
+  if (auto address = c64::links::addressAt(line, column, basic))
+    return QUrl(QString::fromStdString(c64::links::memoryMapUrl(*address)));
+  return {};
+}
+
+bool CodeEditor::openLinkAt(const QPoint& viewportPos) {
+  const QUrl url = linkAt(viewportPos);
+  if (!url.isValid() || url.isEmpty()) return false;
+  branding::openUrl(url);
+  return true;
+}
+
+// Option (Alt) + click opens the link under the mouse instead of moving the cursor.
+void CodeEditor::mousePressEvent(QMouseEvent* event) {
+  if (event->button() == Qt::LeftButton && (event->modifiers() & Qt::AltModifier) && openLinkAt(event->position().toPoint())) {
+    event->accept();
+    return;
+  }
+  QPlainTextEdit::mousePressEvent(event);
+}
+
+void CodeEditor::mouseMoveEvent(QMouseEvent* event) {
+  updateLinkCursor(event->position().toPoint(), event->modifiers());
+  QPlainTextEdit::mouseMoveEvent(event);
+}
+
+void CodeEditor::keyReleaseEvent(QKeyEvent* event) {
+  // letting go of Option puts the text cursor back
+  if (event->key() == Qt::Key_Alt) updateLinkCursor(viewport()->mapFromGlobal(QCursor::pos()), event->modifiers());
+  QPlainTextEdit::keyReleaseEvent(event);
+}
+
+// With Option held over a link, the mouse shows a pointing hand, as in a browser.
+void CodeEditor::updateLinkCursor(const QPoint& viewportPos, Qt::KeyboardModifiers modifiers) {
+  const bool link = (modifiers & Qt::AltModifier) && !linkAt(viewportPos).isEmpty();
+  viewport()->setCursor(link ? Qt::PointingHandCursor : Qt::IBeamCursor);
+}
+
 void CodeEditor::contextMenuEvent(QContextMenuEvent* event) {
   QMenu* menu = createStandardContextMenu(event->pos());
   const int line = cursorForPosition(event->pos()).block().blockNumber() + 1;
@@ -855,6 +908,15 @@ void CodeEditor::contextMenuEvent(QContextMenuEvent* event) {
     en->setObjectName("EnableBreakpointContext");
     menu->addAction(tr("Breakpoint Condition…"), this, [this, line] { emit editBreakpointRequested(line); })
         ->setObjectName("EditBreakpointContext");
+  }
+  // the link under the mouse, as Option-click opens it
+  if (const QUrl link = linkAt(event->pos()); !link.isEmpty()) {
+    const bool memoryMap = link.toString().startsWith(c64::links::kMemoryMapUrl);
+    QAction* open =
+        menu->addAction(memoryMap ? tr("Open $%1 in the Memory Map").arg(link.fragment().section('/', -1)) : tr("Open Link"),
+                        this, [link] { branding::openUrl(link); });
+    open->setObjectName("OpenLinkContext");
+    open->setToolTip(link.toString());
   }
   QAction* run = menu->addAction(tr("Run to Cursor"), this, [this, line] { emit runToCursorRequested(line); });
   run->setObjectName("RunToCursorContext");

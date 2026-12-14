@@ -9,6 +9,7 @@ add_executable(c64core_tests
   test_tape.cpp
   test_gcr_rel.cpp
   test_sourcetools.cpp
+  test_sourcelinks.cpp
   test_theme.cpp
   test_retrodebugger.cpp
   test_machine.cpp

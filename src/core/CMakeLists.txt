@@ -17,6 +17,7 @@ add_library(c64core STATIC
   src/DebugTools.cpp
   src/Bitmap.cpp
   src/SourceTools.cpp
+  src/SourceLinks.cpp
   src/Theme.cpp
   src/C64Font.cpp
   src/RetroDebugger.cpp

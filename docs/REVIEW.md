@@ -45,6 +45,7 @@ cmake/       helper scripts
 | `Media.hpp`, `Gcr.hpp`, `Tape.hpp` | D64/D71/D81, T64, G64 (GCR), REL, TAP read and write |
 | `Machine.hpp` | machines and models, VICE arguments, starters, character ROMs from VICE |
 | `Toolchain.hpp` | Kick Assembler and petcat builds, error parsing |
+| `SourceLinks.hpp` | web and memory addresses in source lines, for Option-click |
 | `SourceTools.hpp` | BASIC renumber and tidy tools, assembler re-indent and other source tools |
 | `DebugInfo.hpp`, `DebugTools.hpp`, `Disassembler.hpp` | `.dbg`/`.vs` labels and lines, conditions, watch formats, 6502 disassembly |
 | `ViceMonitor.hpp` | the VICE binary monitor protocol |
@@ -69,7 +70,7 @@ cmake/       helper scripts
 
 ### Tests
 
-`ctest` runs 223 tests. GoogleTest registers each core test separately, and each QtTest GUI
+`ctest` runs 230 tests. GoogleTest registers each core test separately, and each QtTest GUI
 suite counts as one test.
 
 - Core (`c64core_tests`, `debugsession_tests`): PixelOps, Bitmap, ViceMonitor, Machine,
@@ -154,6 +155,12 @@ from `build/bin/C64Wizard.app`.
   copy offers an update, and your copy is moved aside, not lost. *Auto [gui].*
 
 ### Source editor
+
+- [ ] **Links.** In a source, Option-click a `https://` address in a comment, then `$d020` in
+  `sta $d020`, then 53280 in a BASIC `POKE 53280,0`. Expected: the browser opens the page, then
+  the Commodore Navigator memory map at $D020 (twice). Option-click on `#$10` or a BASIC line
+  number does nothing. Holding Option over a link shows a pointing hand.
+  *Auto [SourceLinks, edittools_gui]; the hand cursor by hand.*
 
 - [ ] **Syntax and errors.** Type an error in `main.asm` and press Cmd+B. Expected: the error
   is underlined and listed in the Output panel; clicking it jumps to the line.

@@ -32,6 +32,13 @@ debugger's current line (yellow) marked. Click or drag in it to scroll; the whee
 source. Long files scroll along with the editor. Turn it off in View > Show Minimap or in
 Preferences.
 
+**Links:** Option-click a web address (`https://`, `http://`, `www.`) to open it in the
+default browser, or a memory address (`$d020`, `0xd020`, `53280`, `POKE 53280,0`) to open
+the [Commodore Navigator memory map](https://commodorenavigator.com/memory-map.html) at it
+(`#/addr/D020`). With Option held the mouse shows a pointing hand over them, and the
+right-click menu has Open Link / Open $D020 in the Memory Map. Immediate values, binary
+numbers, digits in labels and BASIC line numbers are not taken for addresses.
+
 **Find and replace** (Edit > Find):
 
 | Shortcut | |

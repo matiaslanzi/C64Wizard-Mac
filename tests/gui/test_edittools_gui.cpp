@@ -1,6 +1,8 @@
 // Edit menu tools for sources: which tools show for which file, one undo step per tool,
 // selection-only work, the Renumber / Insert Line Numbers dialogs, Cmd+L by BASIC line
-// number, Tab / Shift+Tab, format on save and the Preferences for re-indenting.
+// number, Tab / Shift+Tab, format on save and the Preferences for re-indenting; Option-click
+// on links and memory addresses.
+#include "Branding.hpp"
 #include "CodeEditor.hpp"
 #include "EditTools.hpp"
 #include "MainWindow.hpp"
@@ -11,6 +13,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QLabel>
@@ -82,6 +85,7 @@ private slots:
   void asmCommentCaseAndNumbers();
   void tabIndentsSelectedLinesAndDuplicate();
   void formatOnSaveAndPreferences();
+  void optionClickOpensLinks();
   void screenshots();
 
 private:
@@ -491,6 +495,41 @@ void EditToolsGuiTests::formatOnSaveAndPreferences() {
   b->insertPlainText(" ");
   w.findChild<QAction*>("actionSave")->trigger();
   QCOMPARE(readAll(bas), QString(" 10  print"));
+}
+
+// Option-click opens web addresses in the browser and memory addresses in Commodore
+// Navigator's memory map; a plain click only moves the cursor.
+void EditToolsGuiTests::optionClickOpensLinks() {
+  QList<QUrl> opened;
+  branding::urlOpener() = [&opened](const QUrl& u) { opened << u; };
+  MainWindow w;
+  w.show();
+  CodeEditor* as = w.openFile(file("links.asm", "  sta $d020   // https://theweb.dk/KickAssembler\n  lda #$10\n"));
+  QVERIFY(as);
+  // the middle of the character at a column of a line, in viewport coordinates
+  auto pointAt = [](CodeEditor* e, int line, int column) {
+    QTextCursor c(e->document()->findBlockByNumber(line));
+    c.setPosition(c.position() + column);
+    const QRect r = e->cursorRect(c);
+    return QPoint(r.left() + e->fontMetrics().horizontalAdvance('x') / 2, r.center().y());
+  };
+  QTest::mouseClick(as->viewport(), Qt::LeftButton, Qt::AltModifier, pointAt(as, 0, 8));
+  QCOMPARE(opened, QList<QUrl>{QUrl("https://commodorenavigator.com/memory-map.html#/addr/D020")});
+  QTest::mouseClick(as->viewport(), Qt::LeftButton, Qt::AltModifier, pointAt(as, 0, 25));
+  QCOMPARE(opened.size(), 2);
+  QCOMPARE(opened.last(), QUrl("https://theweb.dk/KickAssembler"));
+  // a plain click, and Option-click on an immediate value, open nothing
+  QTest::mouseClick(as->viewport(), Qt::LeftButton, Qt::NoModifier, pointAt(as, 0, 8));
+  QTest::mouseClick(as->viewport(), Qt::LeftButton, Qt::AltModifier, pointAt(as, 1, 8));
+  QCOMPARE(opened.size(), 2);
+  QVERIFY(as->linkAt(pointAt(as, 1, 8)).isEmpty());
+
+  // BASIC: the POKE's address, not the line number
+  CodeEditor* bas = w.openFile(file("poke.bas", "10 poke 53280,0\n"));
+  QVERIFY(bas);
+  QCOMPARE(bas->linkAt(pointAt(bas, 0, 10)), QUrl("https://commodorenavigator.com/memory-map.html#/addr/D020"));
+  QVERIFY(bas->linkAt(pointAt(bas, 0, 0)).isEmpty());
+  branding::urlOpener() = [](const QUrl& u) { QDesktopServices::openUrl(u); };
 }
 
 void EditToolsGuiTests::screenshots() {

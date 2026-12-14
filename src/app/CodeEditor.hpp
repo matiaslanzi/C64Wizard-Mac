@@ -9,6 +9,7 @@
 #include <QSet>
 #include <QSyntaxHighlighter>
 #include <QTextCursor>
+#include <QUrl>
 
 #include "c64core/Theme.hpp"
 
@@ -139,6 +140,12 @@ public:
   // The label-like word at a position ("counter", "screen.top"), empty if there is none.
   QString wordAt(const QPoint& viewportPos) const;
 
+  // Option-click (and the right-click menu): a web address opens in the default browser, a
+  // memory address ($d020, 53280) opens Commodore Navigator's memory map at it. linkAt gives
+  // the page for a position, empty if there is none; openLinkAt opens it.
+  QUrl linkAt(const QPoint& viewportPos) const;
+  bool openLinkAt(const QPoint& viewportPos);
+
   // The minimap (on by default; View > Show Minimap and Preferences, stored in "editor/minimap").
   Minimap* minimap() const { return m_minimap; }
   void setMinimapVisible(bool on);
@@ -169,8 +176,12 @@ protected:
   void resizeEvent(QResizeEvent* event) override;
   void keyPressEvent(QKeyEvent* event) override;
   void contextMenuEvent(QContextMenuEvent* event) override;
+  void mousePressEvent(QMouseEvent* event) override;
+  void mouseMoveEvent(QMouseEvent* event) override;
+  void keyReleaseEvent(QKeyEvent* event) override;
 
 private:
+  void updateLinkCursor(const QPoint& viewportPos, Qt::KeyboardModifiers modifiers);
   void updateLineNumberArea(const QRect& rect, int dy);
   void updateExtraSelections();
   void updateMargins();
