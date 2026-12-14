@@ -44,3 +44,6 @@ color change; **Shift+F5** ends the session. See [The debugger](debugger.md) for
 - [Kick Assembler quick reference](kick-assembler.md) lists the directives you will use most.
 - [6510 instruction set](cpu-6510.md) and [C64 memory map](c64-memory-map.md) are handy
   while you write code.
+- **Option-click** an address in your code, such as `$d020`, to open the Commodore Navigator
+  memory map at it, or a web address to open it in your browser. See
+  [The C64Wizard window](interface.md).

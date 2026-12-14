@@ -35,7 +35,9 @@ Preferences.
 **Links:** Option-click a web address (`https://`, `http://`, `www.`) to open it in the
 default browser, or a memory address (`$d020`, `0xd020`, `53280`, `POKE 53280,0`) to open
 the [Commodore Navigator memory map](https://commodorenavigator.com/memory-map.html) at it
-(`#/addr/D020`). With Option held the mouse shows a pointing hand over them, and the
+(`#/addr/D020`). The help's "The C64Wizard window" page (`interface.md`, under Start here)
+explains it with the rest of the window; the source editor, shortcuts, first program and
+memory map pages point to it. With Option held the mouse shows a pointing hand over them, and the
 right-click menu has Open Link / Open $D020 in the Memory Map. Immediate values, binary
 numbers, digits in labels and BASIC line numbers are not taken for addresses.
 

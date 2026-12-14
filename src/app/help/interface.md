@@ -1,0 +1,56 @@
+# The C64Wizard window
+
+A tour of the window: what each part is for, and the mouse and keyboard tricks that work
+everywhere.
+
+## One window per project
+
+Each project has a window of its own. Opening or creating another project opens a new window
+and leaves this one as it is. The **Window** menu and **Project > Open Projects** list the open
+projects; choose one to bring its window to the front. **File > New Window** gives an empty
+window, **File > Close Window** (Cmd+W) closes one. See
+[Projects and files](projects.md), "Several projects at once".
+
+## The parts of a window
+
+| Part | What it shows |
+|---|---|
+| **Project** panel (left) | the project's files; double-click to open one, right-click for more. The main document is in bold |
+| **Tabs** (middle) | the open files: sources, graphics, disk images, byte editors |
+| **Output** panel (bottom) | what builds, runs and the debugger report |
+| **Problems** panel | build errors and warnings; click one to go to its line |
+| **Find in Project** | the results of Shift+Cmd+F |
+| Debugger panels | **Registers**, **Memory**, **Watches**, **Breakpoints**, **Disassembly**; see [The debugger](debugger.md) |
+| **Ultimate**, **Hardware Tests** | a real C64 through the Ultimate; see [Running on a real C64](ultimate.md) |
+
+Show or hide any panel in the **View** menu, and drag a panel by its title to move it, dock it
+beside another or float it.
+
+## Option-click: links and memory addresses
+
+In a source tab, hold **Option** (⌥) and click:
+
+| Option-click on | Opens |
+|---|---|
+| a web address: `https://…`, `http://…`, `www.…` | the page, in your default web browser |
+| a memory address: `$d020`, `0xd020`, `53280`, `POKE 53280,0` | the [Commodore Navigator memory map](https://commodorenavigator.com/memory-map.html) at that address |
+
+- While Option is held, the mouse becomes a **pointing hand** over anything that opens.
+- **Right-click** shows the same command: **Open Link**, or **Open $D020 in the Memory Map**.
+- A plain click (without Option) only moves the text cursor, as usual.
+- Not taken for addresses: immediate values (`lda #$10`), binary numbers (`%1010`), digits in
+  a label (`loop2`), numbers above `$FFFF`, and a BASIC line's own line number.
+- The memory map is the C64's. For a VIC-20, Plus/4, PET or other project the page may describe
+  something else at that address.
+
+More in [The source editor](source-editor.md), "Links and memory addresses"; every
+shortcut is in [Keyboard shortcuts](shortcuts.md).
+
+## Other mouse tricks in a source tab
+
+- Click in the **margin** left of the line numbers to set or clear a breakpoint.
+- Click or drag in the **minimap** on the right to scroll.
+- **Right-click** a label for **Add Watch**, and anywhere for **Run to Cursor** and the
+  breakpoint and source tools.
+- Drop files from Finder on the window to open them; a dropped `.c64proj` opens in its own
+  window.

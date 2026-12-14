@@ -11,7 +11,9 @@ you are working in. Type in the search field on the left to search every page.
 
 1. [Setting up C64Wizard](getting-started.md): Java, Kick Assembler and VICE.
 2. [Your first program](first-program.md): a new project, build it, run it.
-3. **Help > Open Sample Project** has ready-made projects to explore: HelloTest,
+3. [The C64Wizard window](interface.md): the panels, one window per project, and
+   **Option-click** on a link or a memory address (`$d020`) to open it.
+4. **Help > Open Sample Project** has ready-made projects to explore: HelloTest,
    DebugDemo, GraphicsDemo, ScreenDemo, BitmapDemo, DiskDemo, TapeDemo and HardwareTests, plus one for each
    other machine: Vic20Demo, C128Demo, Plus4Demo, PetDemo, CbmDemo, DtvDemo and ScpuDemo.
 
@@ -26,7 +28,8 @@ Settings…. See [Machines](machines.md).
 
 - [Projects and files](projects.md): the project tree, the main document, adding files,
   several projects at once (one window each), importing `.c64` projects.
-- [The source editor](source-editor.md): editing Kick Assembler and BASIC.
+- [The source editor](source-editor.md): editing Kick Assembler and BASIC; Option-click links
+  and memory addresses.
 - [Find and replace](find-replace.md): in one file or across the whole project.
 - [Source tools](editing-tools.md): renumber BASIC lines, re-indent assembler, comments, number bases.
 - [C64 65XE NES Debugger](c64-debugger.md): debug in Slajerek's external debugger, with your source, labels and breakpoints.

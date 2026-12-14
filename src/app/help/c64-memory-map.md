@@ -7,6 +7,9 @@ For every address in detail, see the interactive
 [Commodore Navigator memory map](https://commodorenavigator.com/memory-map.html), for example
 [$D020, the border color](https://commodorenavigator.com/memory-map.html#/addr/D020).
 
+In the source editor, **Option-click** an address (`$d020`, `53280`, `POKE 53280,0`) to open
+that page of the memory map straight from your code. See [The C64Wizard window](interface.md).
+
 ## Overview
 
 | Range | Normally holds |
