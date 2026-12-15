@@ -36,8 +36,9 @@ You can also set the paths yourself in **C64Wizard > Preferences…** (Cmd+,):
 - **Kick Assembler (KickAss.jar):** the jar file in the Kick Assembler folder.
 - **Java:** the `java` program, for example `/opt/homebrew/opt/openjdk/bin/java`.
 - **VICE (x64sc):** the `x64sc` program inside the VICE folder.
-- **Show splash screen at startup:** the splash stays until you click it (or press Esc,
-  Return or Space). Turn it off here, or start the app with `--no-splash`.
+- **Show splash screen at startup:** the splash stays until you click anywhere: on it, in
+  the window, in another app or on the desktop (or press Esc, Return or Space). Turn it off
+  here, or start the app with `--no-splash`.
 - **Show minimap in source editors:** see [The source editor](source-editor.md).
 - **Run Setup Wizard…** checks the tools again.
 

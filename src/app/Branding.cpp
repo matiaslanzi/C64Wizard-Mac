@@ -2,6 +2,8 @@
 
 #include "Branding.hpp"
 
+#include "ClickWatcher.hpp"
+
 #include <QApplication>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
@@ -134,6 +136,8 @@ Splash::Splash(QWidget* over) : QWidget(over, Qt::Window | Qt::FramelessWindowHi
   const QRect area = over ? over->frameGeometry() : (screen() ? screen()->availableGeometry() : QRect(0, 0, 1280, 800));
   move(area.center() - rect().center());
   qApp->installEventFilter(this);
+  // a click anywhere else on the Mac closes it too; queued, so it closes after AppKit's handler
+  m_clicks = std::make_unique<ClickWatcher>([this] { QMetaObject::invokeMethod(this, &QWidget::close, Qt::QueuedConnection); });
 }
 
 Splash::~Splash() { qApp->removeEventFilter(this); }

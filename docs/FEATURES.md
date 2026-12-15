@@ -5,7 +5,7 @@ F1) has the full pages; [REVIEW.md](REVIEW.md) has a manual test checklist and t
 
 ## First launch
 
-A splash screen shows at launch until you click it (or press Esc/Return/Space); turn it off in Preferences ("Show
+A splash screen shows at launch until you click anywhere, even outside the app (or press Esc/Return/Space); turn it off in Preferences ("Show
 splash screen at startup"), or start the app with `--no-splash`.
 
 At the first launch, when Java, Kick Assembler or VICE is missing or does not work, the

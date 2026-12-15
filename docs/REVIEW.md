@@ -116,8 +116,10 @@ from `build/bin/C64Wizard.app`.
 
 ### Setup and first launch
 
-- [ ] **Splash.** Launch the app. Expected: the splash stays until you click it or press
-  Esc/Return/Space. Turning it off in Preferences, or `--no-splash`, skips it. *Clicked.*
+- [ ] **Splash.** Launch the app. Expected: the splash stays until you click it, the window,
+  its title bar, another app or the desktop, or press Esc/Return/Space. Turning it off in
+  Preferences, or `--no-splash`, skips it. *Auto [setup_gui] for clicks in the app; clicks
+  outside it by hand.*
 - [ ] **Setup Wizard.** Open Help > Setup Wizard…. Expected: Java, Kick Assembler, VICE (with
   petcat and c1541) and the C64 65XE NES Debugger are each checked. Missing tools show where
   to get them, and nothing is downloaded. *Auto [setup_gui]; clicked.*

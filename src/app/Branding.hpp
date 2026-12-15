@@ -8,6 +8,9 @@
 #include <QWidget>
 
 #include <functional>
+#include <memory>
+
+class ClickWatcher;
 
 namespace branding {
 
@@ -34,8 +37,8 @@ std::function<void(const QUrl&)>& urlOpener();
 inline const char* kAuthorUrl = "https://matiaslanzi.com";
 inline const char* kCommodoreNavigatorUrl = "https://commodorenavigator.com/";
 
-// The splash: stays until a click anywhere in the app or Esc / Return / Space. It floats over
-// the main window only (it stays when the app is in the background and comes back with it).
+// The splash: stays until a click anywhere (in the app, another app or the desktop) or
+// Esc / Return / Space. It floats over the main window only.
 class Splash : public QWidget {
   Q_OBJECT
 public:
@@ -48,6 +51,7 @@ protected:
 
 private:
   QPixmap m_pixmap;
+  std::unique_ptr<ClickWatcher> m_clicks;   // clicks outside Qt's widgets
 };
 
 // Help > About: the artwork and the credits.
