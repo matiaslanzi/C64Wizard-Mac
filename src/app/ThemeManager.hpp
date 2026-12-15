@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <QColor>
 #include <QFont>
 #include <QList>
@@ -67,8 +68,13 @@ public:
   // A name not used by any scheme yet: "name", "name 2", ...
   QString freeName(const QString& name);
 
-  // The family name of the font made from the C64 ROM (registered on first use).
+  // The family name of the font made from the C64 ROM (registered on first use): its upper
+  // and lower case set, and its upper case and graphics set (BASIC listings, see CodeEditor).
   static QString c64FontFamily();
+  static QString c64GraphicsFontFamily();
+  // With the C64 font chosen: the same font in the upper case and graphics set, for BASIC
+  // listings. nullopt with another font, or without a character ROM.
+  std::optional<QFont> basicC64Font() const;
 
   static QColor qcolor(c64::theme::Rgb c) { return QColor(c.r, c.g, c.b); }
   static c64::theme::Rgb rgb(const QColor& c) { return {std::uint8_t(c.red()), std::uint8_t(c.green()), std::uint8_t(c.blue())}; }

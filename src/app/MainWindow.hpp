@@ -83,6 +83,8 @@ public:
   void runSetupWizard();
   // shows or hides every source editor's minimap after the setting changed
   void applyMinimapSetting();
+  // after Preferences: the minimap and the BASIC display in every window's editors
+  void applyEditorSettings();
   // Edit > Find: the current editor's find bar, and Find / Replace in Project
   CodeEditor* currentEditor() const;
   class EditTools* editTools() const { return m_editTools; }   // Edit menu tools for sources

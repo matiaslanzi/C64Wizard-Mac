@@ -70,7 +70,7 @@ cmake/       helper scripts
 
 ### Tests
 
-`ctest` runs 230 tests. GoogleTest registers each core test separately, and each QtTest GUI
+`ctest` runs 231 tests. GoogleTest registers each core test separately, and each QtTest GUI
 suite counts as one test.
 
 - Core (`c64core_tests`, `debugsession_tests`): PixelOps, Bitmap, ViceMonitor, Machine,
@@ -184,6 +184,11 @@ from `build/bin/C64Wizard.app`.
   *Auto [machines_gui with VICE].*
 - [ ] **BASIC.** New File > `.bas`, then Cmd+R. Expected: petcat builds it, it runs, and
   errors point at the line. *Auto.*
+- [ ] **BASIC in uppercase.** Open `hello.bas` of HelloTest. Expected: it shows in uppercase;
+  Shift+A shows as a graphic (dotted underline, or ♠ with the C64 font); typing with Caps Lock
+  on still enters lowercase in the file; pasting `10 PRINT "HI"` pastes lowercase; Cmd+R runs
+  it in VICE and the screen matches the editor. Turning the Preferences setting off shows the
+  file as written. *Auto [edittools_gui, C64Font]; checked in VICE by hand (2026-12-15).*
 - [ ] **Disk and tape targets.** Use a D64/D81 or TAP target in Project Settings. Expected:
   Cmd+R autostarts the disk or tape. *Auto [media_gui, tape_gui]; DiskDemo clicked.*
 

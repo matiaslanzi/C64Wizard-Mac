@@ -114,11 +114,12 @@ std::vector<char32_t> codePoints() {
   return v;
 }
 
-std::optional<Glyph> glyph(const std::vector<std::uint8_t>& chargen, char32_t cp) {
+std::optional<Glyph> glyph(const std::vector<std::uint8_t>& chargen, char32_t cp, CharacterSet set) {
   if (chargen.size() < 4096) return std::nullopt;
+  const std::size_t base = set == CharacterSet::UpperGraphics ? 0x000 : 0x800;
   auto rom = [&](int code) {
     Glyph g{};
-    for (int i = 0; i < 8; ++i) g[std::size_t(i)] = chargen[std::size_t(0x800 + code * 8 + i)];
+    for (int i = 0; i < 8; ++i) g[std::size_t(i)] = chargen[base + std::size_t(code * 8 + i)];
     return g;
   };
   if (auto it = drawn().find(cp); it != drawn().end()) return it->second;
@@ -132,7 +133,7 @@ std::optional<Glyph> glyph(const std::vector<std::uint8_t>& chargen, char32_t cp
   return rom(code);
 }
 
-std::vector<std::uint8_t> trueType(const std::vector<std::uint8_t>& chargen, const std::string& family) {
+std::vector<std::uint8_t> trueType(const std::vector<std::uint8_t>& chargen, const std::string& family, CharacterSet set) {
   const std::vector<char32_t> cps = codePoints();
   const unsigned numGlyphs = unsigned(cps.size() + 1);
 
@@ -177,7 +178,7 @@ std::vector<std::uint8_t> trueType(const std::vector<std::uint8_t>& chargen, con
                           {6 * kPx, kPx, 7 * kPx, 5 * kPx}};
     addGlyph(box);
   }
-  for (char32_t cp : cps) addGlyph(rects(glyph(chargen, cp).value_or(Glyph{})));
+  for (char32_t cp : cps) addGlyph(rects(glyph(chargen, cp, set).value_or(Glyph{})));
 
   std::map<std::string, std::vector<std::uint8_t>> tables;
 

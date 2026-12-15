@@ -89,6 +89,7 @@ private:
   QCheckBox* m_c64DebuggerRemote = nullptr;
   QCheckBox* m_splash = nullptr;
   QCheckBox* m_minimap = nullptr;
+  QCheckBox* m_basicUppercase = nullptr;
   // assembler formatting (Edit > Re-indent)
   QCheckBox* m_fmtTabs = nullptr;
   QSpinBox* m_fmtCode = nullptr;

@@ -32,6 +32,15 @@ debugger's current line (yellow) marked. Click or drag in it to scroll; the whee
 source. Long files scroll along with the editor. Turn it off in View > Show Minimap or in
 Preferences.
 
+**BASIC in uppercase, as the C64 shows it:** a `.bas` file is petcat text, where lowercase
+letters are unshifted keys (uppercase on the C64) and uppercase letters shifted ones (graphics
+characters). The editor draws lowercase letters in uppercase and marks uppercase ones as
+graphics (dotted underline; with the C64 font, the ROM's own graphics characters from its
+power-on character set, `C64 ROM Graphics`). Only lowercase keywords are colored. The text is
+never changed by the display, so builds are unchanged; typing with Caps Lock still enters
+unshifted letters, and a listing pasted all in uppercase is pasted in lowercase. Preferences >
+General: "Show BASIC in uppercase, as the C64 does" (on by default).
+
 **Links:** Option-click a web address (`https://`, `http://`, `www.`) to open it in the
 default browser, or a memory address (`$d020`, `0xd020`, `53280`, `POKE 53280,0`) to open
 the [Commodore Navigator memory map](https://commodorenavigator.com/memory-map.html) at it

@@ -184,17 +184,34 @@ QTextCharFormat ThemeManager::format(Role role) const {
 QColor ThemeManager::errorText() const { return darkAppearance() ? QColor(0xff, 0x6b, 0x6b) : QColor(0xc0, 0x1c, 0x1c); }
 QColor ThemeManager::warningText() const { return darkAppearance() ? QColor(0xf0, 0xb4, 0x3c) : QColor(0x9a, 0x5b, 0x00); }
 
+namespace {
+// Registers a font made from the C64 character ROM; its family name, empty without a ROM.
+QString registerC64Font(const std::string& family, c64::font::CharacterSet set) {
+  const std::vector<std::uint8_t> chargen = CharsetEditor::characterRom();   // VICE's, or the file set in Preferences
+  if (chargen.size() != 4096) return QString();
+  const auto ttf = c64::font::trueType(chargen, family, set);
+  const int id =
+      QFontDatabase::addApplicationFontFromData(QByteArray(reinterpret_cast<const char*>(ttf.data()), qsizetype(ttf.size())));
+  const QStringList families = id < 0 ? QStringList() : QFontDatabase::applicationFontFamilies(id);
+  return families.isEmpty() ? QString() : families.first();
+}
+}  // namespace
+
 QString ThemeManager::c64FontFamily() {
-  static QString family = [] {
-    const std::vector<std::uint8_t> chargen = CharsetEditor::characterRom();   // VICE's, or the file set in Preferences
-    if (chargen.size() != 4096) return QString();
-    const auto ttf = c64::font::trueType(chargen, "C64 ROM");
-    const int id =
-        QFontDatabase::addApplicationFontFromData(QByteArray(reinterpret_cast<const char*>(ttf.data()), qsizetype(ttf.size())));
-    const QStringList families = id < 0 ? QStringList() : QFontDatabase::applicationFontFamilies(id);
-    return families.isEmpty() ? QString() : families.first();
-  }();
+  static QString family = registerC64Font("C64 ROM", c64::font::CharacterSet::UpperLower);
   return family;
+}
+
+QString ThemeManager::c64GraphicsFontFamily() {
+  static QString family = registerC64Font("C64 ROM Graphics", c64::font::CharacterSet::UpperGraphics);
+  return family;
+}
+
+std::optional<QFont> ThemeManager::basicC64Font() const {
+  QFont f = editorFont();
+  if (c64FontFamily().isEmpty() || f.family() != c64FontFamily() || c64GraphicsFontFamily().isEmpty()) return std::nullopt;
+  f.setFamily(c64GraphicsFontFamily());   // same size and rendering, the power-on character set
+  return f;
 }
 
 QFont ThemeManager::editorFont() const {

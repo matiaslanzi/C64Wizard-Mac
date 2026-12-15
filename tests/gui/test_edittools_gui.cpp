@@ -7,10 +7,12 @@
 #include "EditTools.hpp"
 #include "MainWindow.hpp"
 #include "Preferences.hpp"
+#include "ThemeManager.hpp"
 
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDesktopServices>
@@ -24,6 +26,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextBlock>
+#include <QTextLayout>
 #include <QTreeWidget>
 
 #include <memory>
@@ -86,6 +89,7 @@ private slots:
   void tabIndentsSelectedLinesAndDuplicate();
   void formatOnSaveAndPreferences();
   void optionClickOpensLinks();
+  void basicShowsLikeTheC64();
   void screenshots();
 
 private:
@@ -530,6 +534,85 @@ void EditToolsGuiTests::optionClickOpensLinks() {
   QCOMPARE(bas->linkAt(pointAt(bas, 0, 10)), QUrl("https://commodorenavigator.com/memory-map.html#/addr/D020"));
   QVERIFY(bas->linkAt(pointAt(bas, 0, 0)).isEmpty());
   branding::urlOpener() = [](const QUrl& u) { QDesktopServices::openUrl(u); };
+}
+
+namespace {
+// the format the highlighter gave a character of a line
+QTextCharFormat formatAt(CodeEditor* e, int line, int column) {
+  const QTextBlock b = e->document()->findBlockByNumber(line);
+  for (const QTextLayout::FormatRange& r : b.layout()->formats())
+    if (column >= r.start && column < r.start + r.length) return r.format;
+  return {};
+}
+}  // namespace
+
+// BASIC in uppercase as the C64 shows it: only the drawing changes, the file keeps petcat's
+// text; Caps Lock and an all-uppercase paste still give BASIC that runs.
+void EditToolsGuiTests::basicShowsLikeTheC64() {
+  MainWindow w;
+  w.show();
+  const QString path = file("show.bas", "10 print \"hi\":poke 53280,0\n20 rem Ab {clr}\n30 PRINT\n");
+  CodeEditor* bas = w.openFile(path);
+  QVERIFY(bas);
+  QVERIFY(CodeEditor::basicUppercaseSetting());
+  QVERIFY(bas->basicUppercase());
+  // the text is as in the file; lowercase letters are drawn in uppercase
+  QCOMPARE(lineText(bas, 0), QString("10 print \"hi\":poke 53280,0"));
+  const bool c64Font = bas->font().family() == ThemeManager::c64GraphicsFontFamily();
+  if (!c64Font) {
+    QCOMPARE(formatAt(bas, 0, 3).fontCapitalization(), QFont::AllUppercase);    // p of print
+    QCOMPARE(formatAt(bas, 0, 10).fontCapitalization(), QFont::AllUppercase);   // h in the string
+    QCOMPARE(formatAt(bas, 1, 7).underlineStyle(), QTextCharFormat::DotLine);  // A: shifted, a graphic
+    QVERIFY(formatAt(bas, 1, 8).underlineStyle() != QTextCharFormat::DotLine); // b
+    QVERIFY(formatAt(bas, 1, 11).fontCapitalization() != QFont::AllUppercase); // {clr} stays as written
+  }
+  // PRINT in uppercase is not a command to petcat: not colored as one
+  const QColor keyword = ThemeManager::instance().color(c64::theme::Role::BasicKeyword);
+  QCOMPARE(formatAt(bas, 0, 3).foreground().color(), keyword);
+  QVERIFY(formatAt(bas, 2, 3).foreground().color() != keyword);
+
+  // typing: a letter without Shift is unshifted, also with Caps Lock; Shift gives a graphic
+  bas->moveCursor(QTextCursor::End);
+  QTest::sendKeyEvent(QTest::Click, bas, Qt::Key_X, QString("X"), Qt::NoModifier);   // Caps Lock
+  QTest::sendKeyEvent(QTest::Click, bas, Qt::Key_Y, QString("y"), Qt::NoModifier);
+  QTest::sendKeyEvent(QTest::Click, bas, Qt::Key_Z, QString("Z"), Qt::ShiftModifier);
+  QVERIFY2(bas->toPlainText().endsWith("xyZ"), qPrintable(bas->toPlainText()));
+
+  // a listing pasted all in uppercase becomes lowercase; mixed case is left alone
+  bas->moveCursor(QTextCursor::End);
+  QApplication::clipboard()->setText("\n40 PRINT \"HELLO\"");
+  bas->paste();
+  QVERIFY2(bas->toPlainText().endsWith("\n40 print \"hello\""), qPrintable(bas->toPlainText()));
+  QApplication::clipboard()->setText("\n50 rem Mixed");
+  bas->paste();
+  QVERIFY(bas->toPlainText().endsWith("\n50 rem Mixed"));
+
+  // assembler is not touched
+  CodeEditor* as = w.openFile(file("caps.asm", "  lda #0\n"));
+  QVERIFY(as && !as->basicUppercase());
+  as->moveCursor(QTextCursor::End);
+  QTest::sendKeyEvent(QTest::Click, as, Qt::Key_X, QString("X"), Qt::NoModifier);
+  QVERIFY(as->toPlainText().endsWith("X"));
+
+  // the setting off: shown as typed, keywords in any case
+  QSettings().setValue("editor/basicUppercase", false);
+  w.applyEditorSettings();
+  QVERIFY(!bas->basicUppercase());
+  QVERIFY(formatAt(bas, 0, 3).fontCapitalization() != QFont::AllUppercase);
+  QCOMPARE(formatAt(bas, 2, 3).foreground().color(), keyword);
+  QSettings().remove("editor/basicUppercase");
+  w.applyEditorSettings();
+  QVERIFY(bas->basicUppercase());
+
+  // with the C64 font, BASIC uses the ROM's upper case and graphics set
+  if (!ThemeManager::c64GraphicsFontFamily().isEmpty()) {
+    ThemeManager::instance().setFont(ThemeManager::kC64Font, 16);
+    QCOMPARE(bas->font().family(), ThemeManager::c64GraphicsFontFamily());
+    QCOMPARE(as->font().family(), ThemeManager::c64FontFamily());
+    QVERIFY(formatAt(bas, 0, 3).fontCapitalization() != QFont::AllUppercase);   // the font does it
+    ThemeManager::instance().setFont({}, 13);
+    QVERIFY(bas->font().family() != ThemeManager::c64GraphicsFontFamily());
+  }
 }
 
 void EditToolsGuiTests::screenshots() {

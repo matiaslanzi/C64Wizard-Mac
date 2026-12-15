@@ -73,16 +73,46 @@ line. Double-click one (or select it and press Return) to jump to it. See
 
 ## BASIC programs
 
-A `.bas` file is a BASIC V2 listing in plain text, one numbered line per line:
+A `.bas` file is a BASIC V2 listing in plain text, one numbered line per line, in the text
+format of VICE's `petcat`:
 
 ```
-10 PRINT "HELLO"
-20 GOTO 10
+10 print "hello"
+20 goto 10
 ```
+
+### Uppercase, as the C64 shows it
+
+In petcat's format a **lowercase** letter is a key pressed without Shift, which the C64 shows
+as an **uppercase** letter. An **uppercase** letter is a key pressed with **Shift**, which the
+C64 shows as a **graphics character** (Shift+A is ♠). So the file above appears on the C64 as
+`PRINT "HELLO"`.
+
+The editor shows BASIC the same way:
+
+- Lowercase letters are drawn in **uppercase**, so the listing looks as it does on the C64.
+- Uppercase (shifted) letters are marked as graphics characters: a dotted underline in the
+  control-code color. With the **C64 font** (Preferences > Appearance) they are drawn as the
+  C64's own graphics characters, from the character ROM.
+- Only lowercase keywords are colored as keywords. `PRINT` typed with Shift is five graphics
+  characters to the C64, not a command, and the coloring shows it.
+
+Only the drawing changes: the file keeps petcat's text, so the program builds and runs on the
+C64 as before. To keep it that way while you type:
+
+- A letter typed **without Shift** goes in unshifted, also when **Caps Lock** is on. Hold
+  **Shift** for a graphics character, as on the C64.
+- A listing **pasted all in uppercase** (from a book or a web page, `10 PRINT "HELLO"`) is
+  pasted in lowercase, which is what the C64 means by it. Text with both cases is pasted as it is.
+- An older file written in uppercase: **Edit > Lowercase Everything (Typed-In Listing)** turns
+  it into what the C64 would run ([Source tools](editing-tools.md)).
+
+To see the letters as they are in the file, turn off **Show BASIC in uppercase, as the C64
+does** in Preferences > General.
 
 In a `.bas` file, **Cmd+L** goes to a BASIC line number, and **Edit > Renumber Lines…**
 renumbers the listing with its GOTOs and GOSUBs ([Source tools](editing-tools.md)).
 
 Cmd+B turns it into a C64 program with VICE's `petcat`; Cmd+R also runs it. Use petcat's
 `{...}` codes for control characters and colors inside strings, for example
-`PRINT "{clr}{wht}HELLO"`.
+`print "{clr}{wht}hello"`. The `{...}` codes are shown as you wrote them.

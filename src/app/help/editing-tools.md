@@ -59,6 +59,10 @@ strings alone. **Lowercase Everything** also lowercases strings and REM text, wh
 for a listing typed in as the C64 shows it (capitals in quotes are then normal letters on
 the C64, not graphics). `{control codes}` stay as they are in both.
 
+The editor shows BASIC in uppercase as the C64 does, with shifted letters marked as graphics,
+so a listing that still needs lowercasing stands out. See
+[The source editor](source-editor.md).
+
 ### Insert Line Numbers
 
 For a listing pasted without numbers. Asks for the first number and the step; the first

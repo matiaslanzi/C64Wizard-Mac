@@ -36,17 +36,31 @@ private:
 
 // Commodore BASIC V2 listing (petcat text format): line numbers, keywords,
 // strings, REM comments and {control code} escapes.
+//
+// In petcat's format a lowercase letter is an unshifted key, which the C64 shows as an
+// uppercase letter, and an uppercase letter is a shifted key, a graphics character. Shown "as
+// the C64 does", lowercase letters are drawn in uppercase and uppercase ones are marked as
+// graphics, and only lowercase keywords count (PRINT in uppercase is not a command to petcat
+// or the C64). The text itself is never changed: what is shown is what petcat reads.
 class BasicHighlighter : public QSyntaxHighlighter {
   Q_OBJECT
 public:
+  enum class Display {
+    AsTyped,     // the letters as they are in the file
+    Uppercase,   // lowercase drawn in uppercase; uppercase (shifted) marked as graphics
+    C64Font,     // the C64 font's upper case and graphics set draws both (CodeEditor sets it)
+  };
   explicit BasicHighlighter(QTextDocument* doc);
   void applyScheme();
+  void setDisplay(Display display);
+  Display display() const { return m_display; }
 
 protected:
   void highlightBlock(const QString& text) override;
 
 private:
-  QRegularExpression m_lineNumber, m_keywords, m_number, m_string, m_control, m_rem;
+  Display m_display = Display::AsTyped;
+  QRegularExpression m_lineNumber, m_keywords, m_lowerKeywords, m_number, m_string, m_control, m_rem, m_lowerRem;
   QTextCharFormat m_lineFmt, m_keywordFmt, m_numberFmt, m_stringFmt, m_controlFmt, m_remFmt;
 };
 
@@ -151,6 +165,10 @@ public:
   void setMinimapVisible(bool on);
   bool minimapVisible() const { return m_minimapOn; }
   static bool minimapSetting();
+  // Preferences > Editor: show BASIC listings in uppercase, as the C64 does (on by default).
+  static bool basicUppercaseSetting();
+  // This editor shows BASIC as the C64 does (a .bas file, with the setting on).
+  bool basicUppercase() const;
   QList<int> errorLines() const { return m_errorLines; }
   int visibleLineCount() const;
 
@@ -179,6 +197,9 @@ protected:
   void mousePressEvent(QMouseEvent* event) override;
   void mouseMoveEvent(QMouseEvent* event) override;
   void keyReleaseEvent(QKeyEvent* event) override;
+  // BASIC shown as the C64 does: a listing pasted all in uppercase is made lowercase, so it
+  // stays BASIC to petcat instead of turning into graphics characters
+  void insertFromMimeData(const QMimeData* source) override;
 
 private:
   void updateLinkCursor(const QPoint& viewportPos, Qt::KeyboardModifiers modifiers);

@@ -19,7 +19,9 @@
 #include <QHash>
 #include <QMap>
 #include <QMenu>
+#include <QMimeData>
 #include <algorithm>
+#include <optional>
 #include <QMouseEvent>
 #include <QPainterPath>
 #include <QFontDatabase>
@@ -111,11 +113,19 @@ BasicHighlighter::BasicHighlighter(QTextDocument* doc) : QSyntaxHighlighter(doc)
   m_lineNumber = QRegularExpression("^\\s*\\d+");
   // BASIC V2 needs no spaces between keywords, so no word boundaries here
   m_keywords = QRegularExpression("(" + kw + ")", QRegularExpression::CaseInsensitiveOption);
+  m_lowerKeywords = QRegularExpression("(" + kw + ")");   // as the C64 sees them: unshifted only
   m_number = QRegularExpression("\\b\\d+(\\.\\d+)?\\b|\\$[0-9a-fA-F]+");
   m_string = QRegularExpression("\"[^\"]*(\"|$)");
   m_control = QRegularExpression("\\{[^}]*\\}");
   m_rem = QRegularExpression("rem.*$", QRegularExpression::CaseInsensitiveOption);
+  m_lowerRem = QRegularExpression("rem.*$");
   applyScheme();
+}
+
+void BasicHighlighter::setDisplay(Display display) {
+  if (m_display == display) return;
+  m_display = display;
+  rehighlight();
 }
 
 void BasicHighlighter::applyScheme() {
@@ -142,14 +152,36 @@ void BasicHighlighter::highlightBlock(const QString& text) {
       setFormat(static_cast<int>(m.capturedStart()), static_cast<int>(m.capturedLength()), f);
     }
   };
+  const bool asC64 = m_display != Display::AsTyped;
   apply(m_number, m_numberFmt, masked);
-  apply(m_keywords, m_keywordFmt, masked);
+  apply(asC64 ? m_lowerKeywords : m_keywords, m_keywordFmt, masked);
   apply(m_lineNumber, m_lineFmt, masked);
   apply(m_string, m_stringFmt, text);
   apply(m_control, m_controlFmt, text);
-  const auto rem = m_rem.match(masked);
+  const auto rem = (asC64 ? m_lowerRem : m_rem).match(masked);
   if (rem.hasMatch())
     setFormat(static_cast<int>(rem.capturedStart()), static_cast<int>(text.size() - rem.capturedStart()), m_remFmt);
+  if (m_display != Display::Uppercase) return;
+
+  // Uppercase: the letters outside {control codes}, as the C64's power-on character set shows
+  // them. Only the drawing changes; the characters stay as they are.
+  QList<bool> inCode(text.size(), false);
+  for (auto it = m_control.globalMatch(text); it.hasNext();) {
+    const auto m = it.next();
+    for (qsizetype i = m.capturedStart(); i < m.capturedEnd(); ++i) inCode[i] = true;
+  }
+  for (int i = 0; i < text.size(); ++i) {
+    const QChar c = text[i];
+    if (inCode[i] || c.unicode() > 127 || !c.isLetter()) continue;
+    QTextCharFormat f = format(i);
+    if (c.isLower()) {
+      f.setFontCapitalization(QFont::AllUppercase);
+    } else {   // a shifted key: a graphics character on the C64
+      f.setForeground(m_controlFmt.foreground());
+      f.setUnderlineStyle(QTextCharFormat::DotLine);
+    }
+    setFormat(i, 1, f);
+  }
 }
 
 // ------------------------------------------------------------------ minimap
@@ -390,7 +422,15 @@ CodeEditor::CodeEditor(QWidget* parent) : QPlainTextEdit(parent) {
 void CodeEditor::applyTheme() {
   using R = c64::theme::Role;
   const ThemeManager& theme = ThemeManager::instance();
-  const QFont font = theme.editorFont();
+  QFont font = theme.editorFont();
+  // BASIC as the C64 shows it: with the C64 font, its upper case and graphics set does it
+  if (auto* b = qobject_cast<BasicHighlighter*>(m_highlighter)) {
+    const std::optional<QFont> c64 = basicUppercaseSetting() ? theme.basicC64Font() : std::nullopt;
+    if (c64) font = *c64;
+    b->setDisplay(!basicUppercaseSetting() ? BasicHighlighter::Display::AsTyped
+                  : c64                    ? BasicHighlighter::Display::C64Font
+                                           : BasicHighlighter::Display::Uppercase);
+  }
   setFont(font);
   document()->setDefaultFont(font);
   setTabStopDistance(QFontMetricsF(font).horizontalAdvance(' ') * 4);
@@ -428,6 +468,7 @@ bool CodeEditor::loadFile(const QString& path) {
   delete m_highlighter;
   if (path.endsWith(".bas", Qt::CaseInsensitive)) m_highlighter = new BasicHighlighter(document());
   else m_highlighter = new KickAssHighlighter(document());
+  applyTheme();   // the font and display of the new kind of file
   m_breakpoints.clear();
   m_execLine = 0;
   setPlainText(QString::fromUtf8(f.readAll()));
@@ -441,6 +482,7 @@ void CodeEditor::setSourceText(const QString& text, bool basic) {
   delete m_highlighter;
   if (basic) m_highlighter = new BasicHighlighter(document());
   else m_highlighter = new KickAssHighlighter(document());
+  applyTheme();
   m_breakpoints.clear();
   m_execLine = 0;
   setPlainText(text);
@@ -535,6 +577,31 @@ void CodeEditor::resizeEvent(QResizeEvent* event) {
 
 bool CodeEditor::minimapSetting() { return QSettings().value("editor/minimap", true).toBool(); }
 
+bool CodeEditor::basicUppercaseSetting() { return QSettings().value("editor/basicUppercase", true).toBool(); }
+
+bool CodeEditor::basicUppercase() const {
+  auto* b = qobject_cast<BasicHighlighter*>(m_highlighter);
+  return b && b->display() != BasicHighlighter::Display::AsTyped;
+}
+
+void CodeEditor::insertFromMimeData(const QMimeData* source) {
+  if (basicUppercase() && source && source->hasText()) {
+    const QString text = source->text();
+    bool upper = false, lower = false;
+    for (QChar c : text) {
+      upper |= c.isUpper();
+      lower |= c.isLower();
+    }
+    // "10 PRINT "HELLO"" from a book or a web page: as the C64 shows it, not shifted keys
+    if (upper && !lower) {
+      textCursor().insertText(text.toLower());
+      ensureCursorVisible();
+      return;
+    }
+  }
+  QPlainTextEdit::insertFromMimeData(source);
+}
+
 void CodeEditor::setMinimapVisible(bool on) {
   if (on == m_minimapOn) return;
   m_minimapOn = on;
@@ -550,6 +617,16 @@ void CodeEditor::keyPressEvent(QKeyEvent* event) {
   if (event->key() == Qt::Key_Alt) updateLinkCursor(viewport()->mapFromGlobal(QCursor::pos()), event->modifiers());
   if (event->key() == Qt::Key_Escape && findBarVisible()) {
     m_findBar->close();
+    return;
+  }
+  // BASIC shown as the C64 does: a letter typed without Shift is an unshifted key, also with
+  // Caps Lock on (which would otherwise type shifted keys, graphics characters to petcat)
+  if (basicUppercase() && event->text().size() == 1 && event->text()[0].isUpper() && event->text()[0].unicode() < 128 &&
+      !(event->modifiers() & Qt::ShiftModifier)) {
+    const QString lower = event->text().toLower();
+    QKeyEvent unshifted(event->type(), event->key(), event->modifiers(), lower, event->isAutoRepeat(),
+                        static_cast<ushort>(event->count()));
+    QPlainTextEdit::keyPressEvent(&unshifted);
     return;
   }
   // Tab / Shift+Tab with several lines selected: indent / outdent them

@@ -415,7 +415,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   QAction* prefs = file->addAction(tr("Preferences…"), QKeySequence::Preferences, this, [this] {
     PreferencesDialog dlg(this);
     if (dlg.exec() == QDialog::Accepted) {
-      applyMinimapSetting();
+      applyEditorSettings();
       applyUltimateSettings();
     }
   });
@@ -1130,6 +1130,14 @@ void MainWindow::applyMinimapSetting() {
     m_minimapAction->setChecked(on);
   }
   for (CodeEditor* e : findChildren<CodeEditor*>()) e->setMinimapVisible(on);
+}
+
+void MainWindow::applyEditorSettings() {
+  // every window's editors: the BASIC display is part of each editor's look
+  for (MainWindow* w : windows()) {
+    w->applyMinimapSetting();
+    for (CodeEditor* e : w->findChildren<CodeEditor*>()) e->applyTheme();
+  }
 }
 
 void MainWindow::runSetupWizard() {

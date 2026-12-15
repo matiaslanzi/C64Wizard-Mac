@@ -283,6 +283,14 @@ PreferencesDialog::PreferencesDialog(QWidget* parent) : QDialog(parent) {
   m_minimap->setObjectName("checkShowMinimap");
   m_minimap->setChecked(QSettings().value("editor/minimap", true).toBool());
   form->addRow(QString(), m_minimap);
+  // BASIC as the C64 shows it (CodeEditor::basicUppercaseSetting)
+  m_basicUppercase = new QCheckBox(tr("Show BASIC in uppercase, as the C64 does"), this);
+  m_basicUppercase->setObjectName("checkBasicUppercase");
+  m_basicUppercase->setToolTip(
+      tr("Letters typed without Shift show in uppercase and shifted letters as graphics, as on the C64. "
+         "The file keeps petcat's text, so the program builds and runs the same."));
+  m_basicUppercase->setChecked(QSettings().value("editor/basicUppercase", true).toBool());
+  form->addRow(QString(), m_basicUppercase);
   // Edit > Re-indent for assembler sources
   {
     QSettings st;
@@ -435,6 +443,7 @@ void PreferencesDialog::accept() {
   ToolPaths::setC64DebuggerRemote(m_c64DebuggerRemote->isChecked());
   QSettings().setValue("ui/showSplash", m_splash->isChecked());
   QSettings().setValue("editor/minimap", m_minimap->isChecked());
+  QSettings().setValue("editor/basicUppercase", m_basicUppercase->isChecked());
   QSettings st;
   st.setValue("asmFormat/codeColumn", m_fmtCode->value());
   st.setValue("asmFormat/blockIndent", m_fmtBlock->value());

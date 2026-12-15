@@ -169,6 +169,27 @@ TEST(C64Font, GlyphsComeFromTheLowercaseSet) {
   EXPECT_FALSE(c64::font::glyph({}, 'a'));
 }
 
+// The power-on set (first 2 KB) for BASIC listings: unshifted a-z are uppercase letters,
+// shifted A-Z the graphics characters, the rest as in the other set.
+TEST(C64Font, UpperGraphicsSetForBasic) {
+  const auto rom = chargen();
+  if (rom.empty()) GTEST_SKIP() << "no C64 character ROM (install VICE or set C64W_CHARGEN)";
+  using c64::font::CharacterSet;
+  auto romGlyph = [&](int code) {
+    std::array<std::uint8_t, 8> g{};
+    for (int i = 0; i < 8; ++i) g[std::size_t(i)] = rom[std::size_t(code * 8 + i)];
+    return g;
+  };
+  EXPECT_EQ(c64::font::glyph(rom, 'a', CharacterSet::UpperGraphics), romGlyph(1));
+  EXPECT_EQ(c64::font::glyph(rom, 'A', CharacterSet::UpperGraphics), romGlyph(0x41));
+  // the C64 draws "a" here as the same uppercase A the other set has at "A"
+  EXPECT_EQ(c64::font::glyph(rom, 'a', CharacterSet::UpperGraphics), c64::font::glyph(rom, 'A'));
+  EXPECT_NE(c64::font::glyph(rom, 'A', CharacterSet::UpperGraphics), c64::font::glyph(rom, 'A'));   // a graphic
+  EXPECT_EQ(c64::font::glyph(rom, '5', CharacterSet::UpperGraphics), c64::font::glyph(rom, '5'));
+  EXPECT_EQ(c64::font::glyph(rom, '{', CharacterSet::UpperGraphics), c64::font::glyph(rom, '{'));   // drawn
+  EXPECT_FALSE(c64::font::trueType(rom, "C64 ROM Graphics", CharacterSet::UpperGraphics).empty());
+}
+
 TEST(C64Font, TrueTypeFileIsWellFormed) {
   if (chargen().empty()) GTEST_SKIP() << "no C64 character ROM (install VICE or set C64W_CHARGEN)";
   const auto ttf = c64::font::trueType(chargen(), "C64 Test");
