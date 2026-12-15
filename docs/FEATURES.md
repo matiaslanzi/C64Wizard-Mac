@@ -251,6 +251,8 @@ a fresh session. `C64W_VICE_TRACE=1` (environment) prints the monitor traffic to
 On a Mac keyboard the function keys may need the fn key, and macOS uses F11 for Show
 Desktop by default (System Settings > Keyboard > Keyboard Shortcuts); the Debug menu and
 toolbar work either way. Cmd+R (Build and Run) still starts VICE without the debugger.
+The debug toolbar's icons are colored (green run, amber pause, red stop, blue steps) and
+drawn in `ToolbarIcons.cpp`.
 
 The VICE tests open an emulator window for a few seconds, so they run only on request:
 

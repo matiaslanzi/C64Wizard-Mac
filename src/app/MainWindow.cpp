@@ -22,6 +22,7 @@
 #include "CodeEditor.hpp"
 #include "EditTools.hpp"
 #include "EmptyStateLabel.hpp"
+#include "ToolbarIcons.hpp"
 #include "SpriteEditor.hpp"
 #include "DebugDocks.hpp"
 #include "DebugViews.hpp"
@@ -543,28 +544,25 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   m_runAction->setObjectName("actionBuildAndRun");
 
   QMenu* debugMenu = menuBar()->addMenu(tr("&Debug"));
-  const QStyle* st = style();
-  m_debugAction = debugMenu->addAction(st->standardIcon(QStyle::SP_MediaPlay), tr("Start &Debugging"), QKeySequence(Qt::Key_F5),
-                                       this, &MainWindow::startOrContinueDebugging);
-  m_pauseAction = debugMenu->addAction(st->standardIcon(QStyle::SP_MediaPause), tr("&Pause"), this, [this] { m_debug->pause(); });
-  m_stopDebugAction = debugMenu->addAction(st->standardIcon(QStyle::SP_MediaStop), tr("S&top Debugging"),
-                                           QKeySequence(Qt::SHIFT | Qt::Key_F5), this, [this] {
-                                             stopC64Debugger();
-                                             m_debug->stop();
-                                           });
+  m_debugAction = debugMenu->addAction(toolbaricons::run(), tr("Start &Debugging"), QKeySequence(Qt::Key_F5), this,
+                                       &MainWindow::startOrContinueDebugging);
+  m_pauseAction = debugMenu->addAction(toolbaricons::pause(), tr("&Pause"), this, [this] { m_debug->pause(); });
+  m_stopDebugAction =
+      debugMenu->addAction(toolbaricons::stop(), tr("S&top Debugging"), QKeySequence(Qt::SHIFT | Qt::Key_F5), this, [this] {
+        stopC64Debugger();
+        m_debug->stop();
+      });
   debugMenu->addSeparator();
-  m_stepOverAction =
-      debugMenu->addAction(st->standardIcon(QStyle::SP_ArrowRight), tr("Step &Over"), QKeySequence(Qt::Key_F10), this, [this] {
-        if (m_debug->isBasic()) m_debug->stepBasicLine();
-        else m_debug->stepOver();
-      });
-  m_stepIntoAction =
-      debugMenu->addAction(st->standardIcon(QStyle::SP_ArrowDown), tr("Step &Into"), QKeySequence(Qt::Key_F11), this, [this] {
-        if (m_debug->isBasic()) m_debug->stepBasicLine();
-        else m_debug->stepInto();
-      });
-  m_stepOutAction = debugMenu->addAction(st->standardIcon(QStyle::SP_ArrowUp), tr("Step O&ut"),
-                                         QKeySequence(Qt::SHIFT | Qt::Key_F11), this, [this] { m_debug->stepOut(); });
+  m_stepOverAction = debugMenu->addAction(toolbaricons::stepOver(), tr("Step &Over"), QKeySequence(Qt::Key_F10), this, [this] {
+    if (m_debug->isBasic()) m_debug->stepBasicLine();
+    else m_debug->stepOver();
+  });
+  m_stepIntoAction = debugMenu->addAction(toolbaricons::stepInto(), tr("Step &Into"), QKeySequence(Qt::Key_F11), this, [this] {
+    if (m_debug->isBasic()) m_debug->stepBasicLine();
+    else m_debug->stepInto();
+  });
+  m_stepOutAction = debugMenu->addAction(toolbaricons::stepOut(), tr("Step O&ut"), QKeySequence(Qt::SHIFT | Qt::Key_F11), this,
+                                         [this] { m_debug->stepOut(); });
   m_stepBasicAction = debugMenu->addAction(tr("Step &BASIC Line"), this, [this] { m_debug->stepBasicLine(); });
   m_stepBasicAction->setObjectName("actionStepBasicLine");
   m_stepBasicAction->setToolTip(tr("Run until BASIC starts its next line (F10 and F11 do this in a BASIC program)"));
@@ -678,14 +676,18 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
       if (on) d->raise();
     });
 
+  // toolbar icons a little smaller than the style's default
+  constexpr QSize kToolbarIconSize(20, 20);
   QToolBar* tb = addToolBar(tr("Build"));
   tb->setObjectName("BuildToolbar");
+  tb->setIconSize(kToolbarIconSize);
   tb->addAction(m_buildAction);
   tb->addAction(m_runAction);
   setupUltimate(buildMenu, tb);
 
   QToolBar* dtb = addToolBar(tr("Debug"));
   dtb->setObjectName("DebugToolbar");
+  dtb->setIconSize(kToolbarIconSize);
   dtb->addAction(m_debugAction);
   dtb->addAction(m_pauseAction);
   dtb->addAction(m_stopDebugAction);

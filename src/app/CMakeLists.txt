@@ -62,6 +62,8 @@ add_library(c64wizard_app STATIC
   ProjectWindows.cpp
   EmptyStateLabel.cpp
   EmptyStateLabel.hpp
+  ToolbarIcons.cpp
+  ToolbarIcons.hpp
   UltimatePanel.cpp
   UltimatePanel.hpp
   UltimateWatch.cpp

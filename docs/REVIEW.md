@@ -57,7 +57,7 @@ cmake/       helper scripts
 
 | Area | Main classes |
 |---|---|
-| Window, projects, menus | `MainWindow` (the largest file), `ProjectWindows.cpp` (one window per project, the Window menu), `Preferences`/`ToolPaths`, `SetupWizard`, `Branding` |
+| Window, projects, menus | `MainWindow` (the largest file), `ProjectWindows.cpp` (one window per project, the Window menu), `EmptyStateLabel` (the empty-window hints), `ToolbarIcons` (the colored debug icons), `Preferences`/`ToolPaths`, `SetupWizard`, `Branding` |
 | Source editing | `CodeEditor` (with the minimap), `FindBar`, `FindInProject`, `TextSearch`, `EditTools` |
 | Debugging (VICE) | `ViceConnection`, `DebugSession` (`DebugSession.cpp`), `DebugDocks`, `DebugViews` |
 | Debugging (Retro Debugger) | `RetroDebuggerLink` (its own WebSocket framing), `DebugSessionRetro.cpp` |

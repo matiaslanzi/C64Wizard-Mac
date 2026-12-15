@@ -20,7 +20,9 @@ breakpoint already set. Its `README.md` walks through every step.
 | Run to Cursor | Cmd+F10 | runs until the line with the text cursor |
 | Toggle Breakpoint | F9 | sets or clears a breakpoint on the cursor line |
 
-All of them are in the **Debug** menu and on the debug toolbar too.
+All of them are in the **Debug** menu and on the debug toolbar too. On the toolbar, Start is
+the green triangle, Pause the amber bars, Stop the red square, and the three steps are blue
+arrows to or from an orange dot. A button is gray while it can't be used.
 
 On a Mac keyboard the function keys may need the **fn** key, and macOS uses F11 for
 *Show Desktop* (change it in System Settings > Keyboard > Keyboard Shortcuts). The menu and
