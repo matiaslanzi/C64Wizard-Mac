@@ -357,7 +357,9 @@ is empty. A project that is already open brings its window to the front. File > 
 and File > Close Window (Cmd+W) open and close windows. The Window menu and Project > Open
 Projects list the open projects and switch between them. Each window has its own tabs, build,
 emulator and debugger (each debugger session uses a free monitor port, so two can debug at
-once); preferences and the recent list are shared.
+once); preferences and the recent list are shared. An empty window shows "Create or load
+project" in the editor area, and a project without files shows "Create or load files" in the
+Project panel; the words are links to New Project / Open Project and New File / Add Files.
 
 ## Project files
 

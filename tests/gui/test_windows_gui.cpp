@@ -5,9 +5,12 @@
 #include "MainWindow.hpp"
 
 #include "c64core/Machine.hpp"
+#include "c64core/ProjectFile.hpp"
 
 #include <QAction>
 #include <QDir>
+#include <QLabel>
+#include <QRegularExpression>
 #include <QMenu>
 #include <QMenuBar>
 #include <QPointer>
@@ -17,6 +20,16 @@
 #include <QTest>
 
 #include <memory>
+
+namespace {
+// Saves the window when C64W_SHOTS names a folder (for looking at it by eye).
+void shot(QWidget* w, const QString& name) {
+  const QString dir = qEnvironmentVariable("C64W_SHOTS");
+  if (dir.isEmpty()) return;
+  QDir().mkpath(dir);
+  w->grab().save(QDir(dir).filePath(name + ".png"));
+}
+}  // namespace
 
 class WindowsGuiTests : public QObject {
   Q_OBJECT
@@ -31,6 +44,7 @@ private slots:
   void menusListTheOpenProjects();
   void eachWindowHasItsOwnMachine();
   void closingAWindowLeavesTheOthers();
+  void emptyWindowAndProjectHints();
 
 private:
   std::unique_ptr<QTemporaryDir> m_tmp;
@@ -163,6 +177,42 @@ void WindowsGuiTests::closingAWindowLeavesTheOthers() {
   QVERIFY(empty->projectPath().isEmpty());
   QCOMPARE(empty->openProjectWindow(m_b), empty);
   QCOMPARE(MainWindow::windows().size(), 2);
+}
+
+// "Create or load project" over the tabs of a window without a project, "Create or load files"
+// in the Project panel of a project without files
+void WindowsGuiTests::emptyWindowAndProjectHints() {
+  auto hint = [](MainWindow* w, const char* name) { return w->findChild<QLabel*>(name); };
+  MainWindow* empty = m_w->newWindow();
+  QLabel* noProject = hint(empty, "noProjectHint");
+  QLabel* noFiles = hint(empty, "noFilesHint");
+  QVERIFY(noProject && noFiles);
+  QCOMPARE(noProject->text().remove(QRegularExpression("<[^>]*>")), QString("Create or load project"));
+  QCOMPARE(noFiles->text().remove(QRegularExpression("<[^>]*>")), QString("Create or load files"));
+  QVERIFY(noProject->isVisibleTo(empty));
+  QVERIFY(!noFiles->isVisibleTo(empty));
+  // a loose file covers it; closing it brings the hint back
+  QVERIFY(empty->openFile(QDir(QFileInfo(m_a).path()).filePath("main.asm")));
+  QVERIFY(!noProject->isVisibleTo(empty));
+  auto* tabs = qobject_cast<QTabWidget*>(empty->centralWidget());
+  emit tabs->tabCloseRequested(0);
+  QVERIFY(noProject->isVisibleTo(empty));
+  shot(empty, "no-project");
+
+  // a project with files: no hints
+  QVERIFY(!hint(m_w.get(), "noProjectHint")->isVisibleTo(m_w.get()));
+  QVERIFY(!hint(m_w.get(), "noFilesHint")->isVisibleTo(m_w.get()));
+
+  // a project without files: the files hint, below the project's own item
+  const QString dir = m_tmp->filePath("Empty");
+  QVERIFY(QDir().mkpath(dir));
+  const QString proj = QDir(dir).filePath("Empty.c64proj");
+  QVERIFY(c64::saveProjectFile(c64::Project::createDefault("Empty"), proj.toStdString()));
+  QCOMPARE(empty->openProjectWindow(proj), empty);   // the empty window takes it
+  QVERIFY(!noProject->isVisibleTo(empty));
+  QVERIFY(noFiles->isVisibleTo(empty));
+  QVERIFY(noFiles->geometry().top() > 0);
+  shot(empty, "no-files");
 }
 
 QTEST_MAIN(WindowsGuiTests)

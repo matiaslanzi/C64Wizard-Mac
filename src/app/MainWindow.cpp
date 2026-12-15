@@ -21,6 +21,7 @@
 #include "MediaEditor.hpp"
 #include "CodeEditor.hpp"
 #include "EditTools.hpp"
+#include "EmptyStateLabel.hpp"
 #include "SpriteEditor.hpp"
 #include "DebugDocks.hpp"
 #include "DebugViews.hpp"
@@ -76,6 +77,7 @@
 #include <QTabWidget>
 #include <QToolBar>
 #include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 #include <QUndoStack>
 
 #include <map>
@@ -134,6 +136,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   setCentralWidget(m_tabs);
   connect(m_tabs, &QTabWidget::currentChanged, this, [this] {
     if (m_editTools) m_editTools->updateVisibility();
+    updateEmptyStates();   // the first tab opened, or the last one closed
   });
   connect(m_tabs, &QTabWidget::tabCloseRequested, this, [this](int index) {
     QWidget* w = m_tabs->widget(index);
@@ -694,6 +697,21 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   dtb->addSeparator();
   dtb->addAction(m_toggleBreakpointAction);
   onDebugStateChanged(DebugSession::State::Idle);
+
+  // hints for an empty window and an empty project; their links do what they say
+  m_noProjectHint = new EmptyStateLabel(tr("<a href=\"new\">Create</a> or <a href=\"open\">load</a> project"), m_tabs);
+  m_noProjectHint->setObjectName("noProjectHint");
+  connect(m_noProjectHint, &QLabel::linkActivated, this, [this](const QString& link) {
+    if (link == "new") onNewProject();
+    else onOpen();
+  });
+  m_noFilesHint = new EmptyStateLabel(tr("<a href=\"new\">Create</a> or <a href=\"add\">load</a> files"), m_tree->viewport());
+  m_noFilesHint->setObjectName("noFilesHint");
+  connect(m_noFilesHint, &QLabel::linkActivated, this, [this](const QString& link) {
+    if (link == "new") onNewFile();
+    else onAddFiles();
+  });
+  updateEmptyStates();
 
   statusBar()->showMessage(tr("Ready. File > New Project (Shift+Cmd+N) to start."));
 }
@@ -1431,7 +1449,10 @@ void MainWindow::onExportForeignProject() {
 
 void MainWindow::refreshTree() {
   m_tree->clear();
-  if (!m_project) return;
+  if (!m_project) {
+    updateEmptyStates();
+    return;
+  }
   auto* root = new QTreeWidgetItem(m_tree, {qs(m_project->name)});
   QFont bold = root->font(0);
   bold.setBold(true);
@@ -1465,6 +1486,22 @@ void MainWindow::refreshTree() {
     if (!m_project->mainDocument.empty() && full == resolve(m_project->mainDocument)) item->setFont(0, bold);
   }
   m_tree->expandAll();
+  updateEmptyStates();
+}
+
+void MainWindow::updateEmptyStates() {
+  if (!m_noProjectHint || !m_noFilesHint) return;   // still being built
+  m_noProjectHint->setVisible(!m_project && m_tabs->count() == 0);
+  bool files = false;
+  if (m_project)
+    for (const auto& el : m_project->elements) files |= el.type != c64::ElementType::Folder;
+  m_noFilesHint->setVisible(m_project && !files);
+  // below the project's own item (and its folders), which stay clickable
+  int top = 0;
+  for (QTreeWidgetItemIterator it(m_tree); *it; ++it) top = std::max(top, m_tree->visualItemRect(*it).bottom() + 1);
+  m_noFilesHint->setTop(top);
+  m_noFilesHint->raise();
+  m_noProjectHint->raise();
 }
 
 // ====================================================================== editing

@@ -217,6 +217,11 @@ private:
   QString openBundledCopy(const QString& source, const QString& target, const QString& name, const QString& title,
                           const QString& kind);
   void refreshTree();
+  // "Create or load project" over the tabs with no project open, "Create or load files" in the
+  // Project panel when the project has no files
+  void updateEmptyStates();
+  class EmptyStateLabel* m_noProjectHint = nullptr;
+  class EmptyStateLabel* m_noFilesHint = nullptr;
   QString resolve(const std::string& projectRelative) const;
 
   // editing

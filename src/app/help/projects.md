@@ -38,6 +38,9 @@ side by side. Opening or creating a project never closes the one you have open:
   about unsaved changes first. The other windows stay open.
 - The **Window** menu and **Project > Open Projects** list every open project. The one you are
   in has a check mark; choose another to bring its window to the front.
+- An empty window says **Create or load project** in the middle: click **Create** for a new
+  project, **load** to open one. A project with no files says **Create or load files** in the
+  Project panel: **Create** makes a new file, **load** adds files you already have.
 
 Each window is complete on its own: its own tabs, Project panel, build, emulator and debugger.
 Build, Run and Debug in a window work on that window's project, so two projects can even be

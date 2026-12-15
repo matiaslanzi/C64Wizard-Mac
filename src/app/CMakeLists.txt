@@ -60,6 +60,8 @@ add_library(c64wizard_app STATIC
   ThemesPage.hpp
   MainWindowUltimate.cpp
   ProjectWindows.cpp
+  EmptyStateLabel.cpp
+  EmptyStateLabel.hpp
   UltimatePanel.cpp
   UltimatePanel.hpp
   UltimateWatch.cpp

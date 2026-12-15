@@ -23,6 +23,9 @@ window, **File > Close Window** (Cmd+W) closes one. See
 | Debugger panels | **Registers**, **Memory**, **Watches**, **Breakpoints**, **Disassembly**; see [The debugger](debugger.md) |
 | **Ultimate**, **Hardware Tests** | a real C64 through the Ultimate; see [Running on a real C64](ultimate.md) |
 
+In an empty window the middle says **Create or load project**, and in a project with no files
+the Project panel says **Create or load files**. Click **Create** or **load** to do just that.
+
 Show or hide any panel in the **View** menu, and drag a panel by its title to move it, dock it
 beside another or float it.
 

@@ -142,8 +142,10 @@ from `build/bin/C64Wizard.app`.
   5. Build and Run in two windows (a C64 and a VIC-20 project). Expected: each runs in its own
      emulator. Debug both at once. Expected: each window's debugger stops at its breakpoints.
   6. File > Close Window. Expected: only that window closes.
+  7. File > New Window. Expected: "Create or load project" in the middle; each link works.
+     Open a project with no files. Expected: "Create or load files" in the Project panel.
 
-  *Auto [windows]; 5 by hand.*
+  *Auto [windows]; 5 and the hint links by hand.*
 - [ ] **C64 Studio projects.**
   1. Open a C64 Studio `.c64` project. Expected: it is imported, and the Output panel warns
      that its sources use C64 Studio's own assembler.
