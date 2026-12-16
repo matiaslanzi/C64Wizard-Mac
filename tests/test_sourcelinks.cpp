@@ -63,3 +63,42 @@ TEST(SourceLinks, MemoryMapUrl) {
   EXPECT_EQ(memoryMapUrl(0xd020), "https://commodorenavigator.com/memory-map.html#/addr/D020");
   EXPECT_EQ(memoryMapUrl(2), "https://commodorenavigator.com/memory-map.html#/addr/0002");
 }
+
+TEST(SourceLinks, Opcodes) {
+  EXPECT_EQ(opcodeAt("  lda #$10", 2), "LDA");
+  EXPECT_EQ(opcodeAt("  lda #$10", 4), "LDA");
+  EXPECT_EQ(opcodeAt("  lda #$10", 5), "LDA");    // just after it
+  EXPECT_EQ(opcodeAt("\tSTA $d020", 1), "STA");   // upper case, after a tab
+  EXPECT_EQ(opcodeAt("rts", 0), "RTS");
+  EXPECT_EQ(opcodeAt("loop: dex", 7), "DEX");      // after a label
+  EXPECT_EQ(opcodeAt("!: inx", 4), "INX");         // Kick Assembler multi-label
+  EXPECT_EQ(opcodeAt("!loop: bne !loop-", 8), "BNE");
+  EXPECT_EQ(opcodeAt("  lda.z $fb", 3), "LDA");    // size suffix
+  EXPECT_EQ(opcodeAt("  { nop }", 4), "NOP");
+  EXPECT_EQ(opcodeAt("  rts // done", 3), "RTS");
+}
+
+TEST(SourceLinks, IllegalOpcodes) {
+  EXPECT_EQ(opcodeAt("  lax $fb", 3), "LAX");
+  EXPECT_EQ(opcodeAt("  sbc2 #1", 3), "SBC2");
+  EXPECT_TRUE(isIllegalOpcode("DCP"));
+  EXPECT_FALSE(isIllegalOpcode("LDA"));
+}
+
+TEST(SourceLinks, ThingsThatAreNotOpcodes) {
+  EXPECT_FALSE(opcodeAt("  lda #$10", 7));               // the operand
+  EXPECT_FALSE(opcodeAt("  lda #$10", 1));               // the indent
+  EXPECT_FALSE(opcodeAt("inc: dex", 1));                 // a label named like one
+  EXPECT_FALSE(opcodeAt(".label lda = 2", 8));
+  EXPECT_FALSE(opcodeAt("lda = 2", 1));
+  EXPECT_FALSE(opcodeAt("  .byte 1, 2", 3));             // a directive
+  EXPECT_FALSE(opcodeAt("  // lda the color", 6));       // in a comment
+  EXPECT_FALSE(opcodeAt("  sta $d020 // and then", 15));
+  EXPECT_FALSE(opcodeAt("  ldax $fb", 3));               // not a mnemonic
+  EXPECT_FALSE(opcodeAt("  jsr print", 7));
+}
+
+TEST(SourceLinks, OpcodeUrl) {
+  EXPECT_EQ(opcodeUrl("LDA"), "https://commodorenavigator.com/memory-map.html#/opcodes/legal");
+  EXPECT_EQ(opcodeUrl("LAX"), "https://commodorenavigator.com/memory-map.html#/opcodes/illegal");
+}

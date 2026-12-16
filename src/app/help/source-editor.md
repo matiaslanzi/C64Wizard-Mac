@@ -24,10 +24,13 @@ Hold **Option** and click:
   it in your default web browser;
 - a **memory address** such as `$d020`, `0xd020` or `53280` (in BASIC, `POKE 53280,0`) to open
   the [Commodore Navigator memory map](https://commodorenavigator.com/memory-map.html) at that
-  address, which says what the address is for.
+  address, which says what the address is for;
+- an **opcode** such as `lda` or `sta` (or an illegal one, such as `lax`) to open Commodore
+  Navigator's table of the legal or illegal opcodes, where **Find** narrows it to that
+  instruction. Only the instruction itself opens, not the same word in a comment or a label.
 
 While Option is held, the mouse turns into a pointing hand over anything that opens. The
-right-click menu has the same command (**Open Link** or **Open $D020 in the Memory Map**).
+right-click menu has the same command (**Open Link**, **Open $D020 in the Memory Map** or **Open LDA in the Opcode Table**).
 
 Some numbers are not addresses and do nothing: an immediate value (`lda #$10`), a binary
 number (`%1010`), a digit in a label (`loop2`), a number larger than $FFFF and a BASIC line's

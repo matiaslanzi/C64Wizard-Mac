@@ -1,6 +1,7 @@
 #pragma once
-// Links in source text, for the editor's Option-click: web addresses (opened in the browser)
-// and memory addresses (opened in Commodore Navigator's C64 memory map). Pure text, no Qt.
+// Links in source text, for the editor's Option-click: web addresses (opened in the browser),
+// memory addresses (opened in Commodore Navigator's C64 memory map) and 6502/6510 opcodes
+// (opened in its opcode table). Pure text, no Qt.
 
 #include <optional>
 #include <string>
@@ -22,5 +23,19 @@ std::optional<int> addressAt(const std::string& line, int column, bool basic);
 
 // The memory map's page for an address: ".../memory-map.html#/addr/D020".
 std::string memoryMapUrl(int address);
+
+// The opcode around a column, upper case ("LDA"): the instruction's mnemonic, after any label
+// ("loop: dex", "!: inx") at the start of a statement. Legal mnemonics and the usual names of
+// the illegal ones (LAX, SAX, DCP, ISC, SLO, ...). A Kick Assembler size suffix ("lda.z") is
+// not part of it. Not an opcode: the word in a comment, a label or symbol named like one
+// ("inc:", "lda = 2") and a directive (".byte").
+std::optional<std::string> opcodeAt(const std::string& line, int column);
+
+// Whether a mnemonic (upper case) is one of the 6510's undocumented opcodes.
+bool isIllegalOpcode(const std::string& mnemonic);
+
+// Commodore Navigator has no page per opcode: its opcode table, legal or illegal to match the
+// mnemonic (".../memory-map.html#/opcodes/legal"), where the Find box narrows it down.
+std::string opcodeUrl(const std::string& mnemonic);
 
 }  // namespace c64::links

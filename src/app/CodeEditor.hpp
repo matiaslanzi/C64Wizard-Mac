@@ -155,7 +155,8 @@ public:
   QString wordAt(const QPoint& viewportPos) const;
 
   // Option-click (and the right-click menu): a web address opens in the default browser, a
-  // memory address ($d020, 53280) opens Commodore Navigator's memory map at it. linkAt gives
+  // memory address ($d020, 53280) opens Commodore Navigator's memory map at it, and an opcode
+  // (lda, sta; not in BASIC) opens its legal or illegal opcode table. linkAt gives
   // the page for a position, empty if there is none; openLinkAt opens it.
   QUrl linkAt(const QPoint& viewportPos) const;
   bool openLinkAt(const QPoint& viewportPos);

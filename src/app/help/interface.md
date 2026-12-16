@@ -37,9 +37,10 @@ In a source tab, hold **Option** (⌥) and click:
 |---|---|
 | a web address: `https://…`, `http://…`, `www.…` | the page, in your default web browser |
 | a memory address: `$d020`, `0xd020`, `53280`, `POKE 53280,0` | the [Commodore Navigator memory map](https://commodorenavigator.com/memory-map.html) at that address |
+| an opcode: `lda`, `sta`, `lax` | Commodore Navigator's [legal](https://commodorenavigator.com/memory-map.html#/opcodes/legal) or [illegal](https://commodorenavigator.com/memory-map.html#/opcodes/illegal) opcode table |
 
 - While Option is held, the mouse becomes a **pointing hand** over anything that opens.
-- **Right-click** shows the same command: **Open Link**, or **Open $D020 in the Memory Map**.
+- **Right-click** shows the same command: **Open Link**, **Open $D020 in the Memory Map** or **Open LDA in the Opcode Table**.
 - A plain click (without Option) only moves the text cursor, as usual.
 - Not taken for addresses: immediate values (`lda #$10`), binary numbers (`%1010`), digits in
   a label (`loop2`), numbers above `$FFFF`, and a BASIC line's own line number.

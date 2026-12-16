@@ -501,14 +501,14 @@ void EditToolsGuiTests::formatOnSaveAndPreferences() {
   QCOMPARE(readAll(bas), QString(" 10  print"));
 }
 
-// Option-click opens web addresses in the browser and memory addresses in Commodore
-// Navigator's memory map; a plain click only moves the cursor.
+// Option-click opens web addresses in the browser, and memory addresses and opcodes in
+// Commodore Navigator; a plain click only moves the cursor.
 void EditToolsGuiTests::optionClickOpensLinks() {
   QList<QUrl> opened;
   branding::urlOpener() = [&opened](const QUrl& u) { opened << u; };
   MainWindow w;
   w.show();
-  CodeEditor* as = w.openFile(file("links.asm", "  sta $d020   // https://theweb.dk/KickAssembler\n  lda #$10\n"));
+  CodeEditor* as = w.openFile(file("links.asm", "  sta $d020   // https://theweb.dk/KickAssembler\n  lda #$10\nloop: lax $fb\n  // lda in a comment\n"));
   QVERIFY(as);
   // the middle of the character at a column of a line, in viewport coordinates
   auto pointAt = [](CodeEditor* e, int line, int column) {
@@ -527,12 +527,19 @@ void EditToolsGuiTests::optionClickOpensLinks() {
   QTest::mouseClick(as->viewport(), Qt::LeftButton, Qt::AltModifier, pointAt(as, 1, 8));
   QCOMPARE(opened.size(), 2);
   QVERIFY(as->linkAt(pointAt(as, 1, 8)).isEmpty());
+  // an opcode opens Commodore Navigator's opcode table
+  QTest::mouseClick(as->viewport(), Qt::LeftButton, Qt::AltModifier, pointAt(as, 1, 3));
+  QCOMPARE(opened.size(), 3);
+  QCOMPARE(opened.last(), QUrl("https://commodorenavigator.com/memory-map.html#/opcodes/legal"));
+  QCOMPARE(as->linkAt(pointAt(as, 2, 6)), QUrl("https://commodorenavigator.com/memory-map.html#/opcodes/illegal"));
+  QVERIFY(as->linkAt(pointAt(as, 3, 6)).isEmpty());   // not in a comment
 
   // BASIC: the POKE's address, not the line number
   CodeEditor* bas = w.openFile(file("poke.bas", "10 poke 53280,0\n"));
   QVERIFY(bas);
   QCOMPARE(bas->linkAt(pointAt(bas, 0, 10)), QUrl("https://commodorenavigator.com/memory-map.html#/addr/D020"));
   QVERIFY(bas->linkAt(pointAt(bas, 0, 0)).isEmpty());
+  QVERIFY(bas->linkAt(pointAt(bas, 0, 4)).isEmpty());   // no opcodes in BASIC
   branding::urlOpener() = [](const QUrl& u) { QDesktopServices::openUrl(u); };
 }
 

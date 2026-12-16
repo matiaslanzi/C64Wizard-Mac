@@ -928,6 +928,8 @@ QUrl CodeEditor::linkAt(const QPoint& viewportPos) const {
   const int column = c.positionInBlock();
   if (auto url = c64::links::urlAt(line, column)) return QUrl(QString::fromStdString(*url));
   const bool basic = qobject_cast<BasicHighlighter*>(m_highlighter) != nullptr;
+  if (!basic)
+    if (auto opcode = c64::links::opcodeAt(line, column)) return QUrl(QString::fromStdString(c64::links::opcodeUrl(*opcode)));
   if (auto address = c64::links::addressAt(line, column, basic))
     return QUrl(QString::fromStdString(c64::links::memoryMapUrl(*address)));
   return {};
@@ -988,10 +990,13 @@ void CodeEditor::contextMenuEvent(QContextMenuEvent* event) {
   }
   // the link under the mouse, as Option-click opens it
   if (const QUrl link = linkAt(event->pos()); !link.isEmpty()) {
-    const bool memoryMap = link.toString().startsWith(c64::links::kMemoryMapUrl);
-    QAction* open =
-        menu->addAction(memoryMap ? tr("Open $%1 in the Memory Map").arg(link.fragment().section('/', -1)) : tr("Open Link"),
-                        this, [link] { branding::openUrl(link); });
+    const bool navigator = link.toString().startsWith(c64::links::kMemoryMapUrl);
+    QString title = tr("Open Link");
+    if (navigator && link.fragment().startsWith("/opcodes/"))
+      title = tr("Open %1 in the Opcode Table").arg(wordAt(event->pos()).section('.', 0, 0).toUpper());
+    else if (navigator)
+      title = tr("Open $%1 in the Memory Map").arg(link.fragment().section('/', -1));
+    QAction* open = menu->addAction(title, this, [link] { branding::openUrl(link); });
     open->setObjectName("OpenLinkContext");
     open->setToolTip(link.toString());
   }

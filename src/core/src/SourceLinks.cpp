@@ -3,6 +3,8 @@
 #include "c64core/SourceLinks.hpp"
 
 #include <cctype>
+#include <algorithm>
+#include <array>
 #include <cstdio>
 #include <string_view>
 
@@ -12,6 +14,21 @@ namespace {
 bool isHex(char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; }
 bool isDigit(char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; }
 bool isNameChar(char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_'; }
+
+// the 56 documented 6502 mnemonics
+constexpr std::array<std::string_view, 56> kLegal = {
+    "ADC", "AND", "ASL", "BCC", "BCS", "BEQ", "BIT", "BMI", "BNE", "BPL", "BRK", "BVC", "BVS", "CLC",
+    "CLD", "CLI", "CLV", "CMP", "CPX", "CPY", "DEC", "DEX", "DEY", "EOR", "INC", "INX", "INY", "JMP",
+    "JSR", "LDA", "LDX", "LDY", "LSR", "NOP", "ORA", "PHA", "PHP", "PLA", "PLP", "ROL", "ROR", "RTI",
+    "RTS", "SBC", "SEC", "SED", "SEI", "STA", "STX", "STY", "TAX", "TAY", "TSX", "TXA", "TXS", "TYA"};
+// the undocumented ones, under the names assemblers use for them (Kick Assembler's first)
+constexpr std::array<std::string_view, 37> kIllegal = {
+    "AHX", "ALR", "ANC", "ANC2", "ARR", "AXS", "DCP", "ISC", "LAS", "LAX", "RLA", "RRA", "SAX",
+    "SBC2", "SHX", "SHY", "SLO", "SRE", "TAS", "XAA",   // Kick Assembler
+    "ANE", "ASO", "ASR", "DCM", "HLT", "INS", "ISB", "JAM", "KIL", "LAE", "LSE", "LXA", "SBX",
+    "SHA", "SHS", "SXA", "SYA"};
+
+bool isLegalOpcode(const std::string& m) { return std::find(kLegal.begin(), kLegal.end(), m) != kLegal.end(); }
 }  // namespace
 
 std::optional<std::string> urlAt(const std::string& line, int column) {
@@ -87,6 +104,46 @@ std::string memoryMapUrl(int address) {
   char hex[8];
   std::snprintf(hex, sizeof hex, "%04X", static_cast<unsigned>(address) & 0xFFFFu);
   return std::string(kMemoryMapUrl) + "#/addr/" + hex;
+}
+
+bool isIllegalOpcode(const std::string& mnemonic) {
+  return std::find(kIllegal.begin(), kIllegal.end(), mnemonic) != kIllegal.end();
+}
+
+std::optional<std::string> opcodeAt(const std::string& line, int column) {
+  const int n = static_cast<int>(line.size());
+  auto at = [&](int i) { return i >= 0 && i < n ? line[static_cast<std::size_t>(i)] : '\0'; };
+  auto isLetter = [](char c) { return std::isalpha(static_cast<unsigned char>(c)) != 0; };
+  int i = 0;
+  // the start of the statement: spaces, braces and labels ("loop:", "!loop:", "!:")
+  for (;;) {
+    while (at(i) == ' ' || at(i) == '\t' || at(i) == '{' || at(i) == '}') ++i;
+    int e = i;
+    if (at(e) == '!') ++e;
+    while (isNameChar(at(e)) || (e > i && at(e) == '.')) ++e;
+    if (e > i && at(e) == ':') {
+      i = e + 1;
+      continue;
+    }
+    break;
+  }
+  if (!isLetter(at(i))) return std::nullopt;
+  int end = i;
+  while (isNameChar(at(end))) ++end;
+  // what follows a mnemonic: the end, a space, a size suffix ("lda.z"), a comment;
+  // "inc:" is a label and "lda = 2" a symbol
+  int next = end;
+  while (at(next) == ' ' || at(next) == '\t') ++next;
+  if (at(end) == ':' || at(next) == '=') return std::nullopt;
+  if (column < i || column > end) return std::nullopt;
+  std::string word = line.substr(static_cast<std::size_t>(i), static_cast<std::size_t>(end - i));
+  for (char& c : word) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  if (isLegalOpcode(word) || isIllegalOpcode(word)) return word;
+  return std::nullopt;
+}
+
+std::string opcodeUrl(const std::string& mnemonic) {
+  return std::string(kMemoryMapUrl) + (isIllegalOpcode(mnemonic) ? "#/opcodes/illegal" : "#/opcodes/legal");
 }
 
 }  // namespace c64::links
