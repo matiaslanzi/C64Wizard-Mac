@@ -15,6 +15,11 @@ the graphics modes new files start in.
   them. The window title shows them, for example *MyGame (PET 8032)*.
 - New files follow the machine: a BASIC file gets a starter for its BASIC, and new charsets
   and character screens start in the machine's mode, palette, screen size and characters.
+- The starters are templates you can change: **Preferences › General › Show Templates Folder**
+  opens a folder with one file per machine (and per model where it differs), such as
+  `project-c64.asm` for New Project and `new-file-c64.bas` for a new BASIC file. Edit one and
+  the next new project or file uses it; `{{title}}` becomes the name. **Reset Templates…** puts
+  the defaults back. `README.txt` in the folder lists the names.
 
 | Machine | Models | BASIC starts at | BASIC (petcat) | Text screen | VICE |
 |---|---|---|---|---|---|

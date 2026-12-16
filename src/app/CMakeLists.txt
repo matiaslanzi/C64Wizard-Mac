@@ -9,6 +9,8 @@ add_library(c64wizard_app STATIC
   CodeEditor.hpp
   Preferences.cpp
   Preferences.hpp
+  TemplateFolder.cpp
+  TemplateFolder.hpp
   DebugSession.cpp
   DebugSession.hpp
   DebugViews.cpp

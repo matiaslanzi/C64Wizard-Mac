@@ -77,7 +77,7 @@ suite counts as one test.
   ScreenOps, DebugInfo, Theme, Project, Disk/D64, DebugTools, Tape, BASIC tools, Retro
   Debugger, KickAss, Rel, Gcr, Gif, Disassembler and others.
 - GUI (`tests/gui`): gui, setup, find, edittools, minimap, debug, graphics, screen, bitmap,
-  media, tape, g64_rel, hexedit, byteops, search, machines, theme, help, tutorials, windows, ultimate,
+  media, tape, g64_rel, hexedit, byteops, search, machines, theme, help, tutorials, windows, templates, ultimate,
   ultimate_gui (against a fake Ultimate HTTP server; its hardware tests also run in VICE).
 
 ```bash

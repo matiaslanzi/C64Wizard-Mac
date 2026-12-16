@@ -3,6 +3,7 @@
 // QSettings, and the Preferences dialog with its Tools, Machines, Appearance and Ultimate pages.
 
 #include <QDialog>
+#include <functional>
 #include <QMap>
 #include <QStringList>
 #include <QString>
@@ -76,6 +77,9 @@ public:
   void showAppearance();
   void showUltimate();
   class UltimatePage* ultimatePage() const { return m_ultimate; }
+  // Asks before Reset Templates puts the default templates back over the user's edits (tests
+  // replace it).
+  std::function<bool()> confirmResetTemplates;
 
 private:
   QLineEdit* m_java = nullptr;

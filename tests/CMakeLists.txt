@@ -25,6 +25,7 @@ add_executable(c64core_tests
   test_debugtools.cpp
   test_vice_integration.cpp
   test_hardwaretest.cpp
+  test_templates.cpp
 )
 target_link_libraries(c64core_tests PRIVATE c64::core GTest::gtest_main)
 
@@ -119,6 +120,13 @@ if(C64W_BUILD_APP)
   target_compile_options(c64wizard_windows_gui_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME c64wizard_windows_gui_tests COMMAND c64wizard_windows_gui_tests)
   set_tests_properties(c64wizard_windows_gui_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+
+  add_executable(c64wizard_templates_gui_tests gui/test_templates_gui.cpp)
+  set_target_properties(c64wizard_templates_gui_tests PROPERTIES AUTOMOC ON)
+  target_link_libraries(c64wizard_templates_gui_tests PRIVATE c64wizard_app Qt6::Test)
+  target_compile_options(c64wizard_templates_gui_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME c64wizard_templates_gui_tests COMMAND c64wizard_templates_gui_tests)
+  set_tests_properties(c64wizard_templates_gui_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
 
   add_executable(c64wizard_byteops_tests gui/test_byteops.cpp)
   set_target_properties(c64wizard_byteops_tests PROPERTIES AUTOMOC ON)

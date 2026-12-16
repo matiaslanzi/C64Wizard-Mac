@@ -27,6 +27,7 @@
 #include "DebugDocks.hpp"
 #include "DebugViews.hpp"
 #include "Preferences.hpp"
+#include "TemplateFolder.hpp"
 
 #include "c64core/ForeignProject.hpp"
 #include "c64core/DebugTools.hpp"
@@ -1046,7 +1047,8 @@ QString MainWindow::createProject(const QString& name, const QString& parent, c6
     return {};
   }
   const std::string id = c64::machines::normalizedModel(machine, memory.toStdString());
-  if (!QFileInfo::exists(mainPath) && !writeTextFile(mainPath, c64::machines::asmStarter(machine, id, name.toStdString()))) {
+  if (!QFileInfo::exists(mainPath) &&
+      !writeTextFile(mainPath, templatefolder::source(c64::templates::Kind::Project, machine, id, name.toStdString()))) {
     QMessageBox::warning(this, tr("New Project"), tr("Could not write %1").arg(mainPath));
     return {};
   }
@@ -1329,9 +1331,9 @@ QString MainWindow::createNewFile(const QString& path, QString* error, CharsetSt
       ok = writeBytesFile(path, p.serialize());
     }
   } else if (suffix == "bas") {
-    ok = writeTextFile(path, c64::machines::basicStarter(machine(), title, model()));
+    ok = writeTextFile(path, templatefolder::source(c64::templates::Kind::BasicFile, machine(), model(), title));
   } else {
-    ok = writeTextFile(path, c64::kickAssEmptySource(title));
+    ok = writeTextFile(path, templatefolder::source(c64::templates::Kind::AsmFile, machine(), model(), title));
   }
   if (!ok) {
     if (error) *error = tr("Could not write %1").arg(path);

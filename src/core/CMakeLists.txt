@@ -23,6 +23,7 @@ add_library(c64core STATIC
   src/RetroDebugger.cpp
   src/Machine.cpp
   src/HardwareTest.cpp
+  src/Templates.cpp
 )
 add_library(c64::core ALIAS c64core)
 

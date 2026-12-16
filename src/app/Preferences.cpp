@@ -1,6 +1,7 @@
 // The Preferences dialog and the tool paths it stores (see Preferences.hpp).
 
 #include "Preferences.hpp"
+#include "TemplateFolder.hpp"
 #include "HelpWindow.hpp"
 #include "SetupWizard.hpp"
 #include "ThemesPage.hpp"
@@ -29,6 +30,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QFile>
+#include <QMessageBox>
 
 #include <functional>
 
@@ -208,6 +210,11 @@ void ToolPaths::save() const {
 PreferencesDialog::PreferencesDialog(QWidget* parent) : QDialog(parent) {
   setWindowTitle(tr("Preferences"));
   const ToolPaths t = ToolPaths::load();
+  confirmResetTemplates = [this] {
+    return QMessageBox::question(this, tr("Reset Templates"),
+                                 tr("Put C64Wizard's own templates back? Your changes to them are lost; files you added "
+                                    "are kept.")) == QMessageBox::Yes;
+  };
 
   auto* form = new QFormLayout;
   auto row = [&](QLineEdit*& edit, const QString& value, const QString& label, const QString& filter) {
@@ -332,6 +339,31 @@ PreferencesDialog::PreferencesDialog(QWidget* parent) : QDialog(parent) {
     caseRow->addStretch();
     form->addRow(QString(), caseRow);
     form->addRow(QString(), m_fmtOnSave);
+  }
+  // the templates of New Project and New File, files the user edits (TemplateFolder.hpp)
+  {
+    auto* show = new QPushButton(tr("Show Templates Folder"), this);
+    show->setObjectName("buttonShowTemplates");
+    show->setToolTip(
+        tr("The files New Project and New File start from. Edit one and the next new project or file "
+           "uses it; {{title}} is replaced with the name. See README.txt there."));
+    connect(show, &QPushButton::clicked, this, [this] {
+      QString error;
+      if (!templatefolder::reveal(&error)) QMessageBox::warning(this, tr("Templates"), error);
+    });
+    auto* reset = new QPushButton(tr("Reset Templates…"), this);
+    reset->setObjectName("buttonResetTemplates");
+    reset->setToolTip(tr("Puts C64Wizard's own templates back; files you added are kept."));
+    connect(reset, &QPushButton::clicked, this, [this] {
+      if (!confirmResetTemplates()) return;
+      QString error;
+      if (!templatefolder::prepare(true, &error)) QMessageBox::warning(this, tr("Templates"), error);
+    });
+    auto* row = new QHBoxLayout;
+    row->addWidget(show);
+    row->addWidget(reset);
+    row->addStretch();
+    form->addRow(tr("Templates:"), row);
   }
   auto* wizard = new QPushButton(tr("Run Setup Wizard…"), this);
   wizard->setObjectName("buttonSetupWizard");
