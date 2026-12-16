@@ -455,21 +455,20 @@ void MachinesGuiTests::startersDebugInTheirVice_data() {
   QTest::addColumn<int>("address");   // where the starter left a known byte
   QTest::addColumn<int>("value");
   using M = c64::MachineType;
-  // the message's "H" on the text screen (screen code 72 in the lowercase set; 8 on the PET 2001,
-  // whose text is written with the cases swapped), or the first instruction (lda #147)
-  QTest::newRow("C64 DTV") << int(M::C64) << "dtv" << "x64dtv" << 0x0400 + 40 * 12 + 10 << 72;
-  QTest::newRow("C64 SuperCPU") << int(M::C64) << "scpu" << "xscpu64" << 0x0400 + 40 * 12 + 10 << 72;
-  QTest::newRow("C128 40") << int(M::C128) << "" << "x128 -40col" << 0x0400 << 72;
+  // the message's "h" (screen code 8) on the text screen, or the first instruction (lda #147)
+  QTest::newRow("C64 DTV") << int(M::C64) << "dtv" << "x64dtv" << 0x0400 + 40 * 12 + 10 << 8;
+  QTest::newRow("C64 SuperCPU") << int(M::C64) << "scpu" << "xscpu64" << 0x0400 + 40 * 12 + 10 << 8;
+  QTest::newRow("C128 40") << int(M::C128) << "" << "x128 -40col" << 0x0400 << 8;
   QTest::newRow("C128 80") << int(M::C128) << "80" << "x128 -80col" << 0x1c10 << 0xa9;
-  QTest::newRow("Plus/4") << int(M::Plus4) << "" << "xplus4 -model plus4" << 0x0c00 << 72;
-  QTest::newRow("C16") << int(M::Plus4) << "c16" << "xplus4 -model c16" << 0x0c00 << 72;
-  QTest::newRow("PET 4032") << int(M::PET) << "" << "xpet -model 4032" << 0x8000 << 72;
-  QTest::newRow("PET 8032") << int(M::PET) << "8032" << "xpet -model 8032" << 0x8000 << 72;
-  QTest::newRow("PET 3032") << int(M::PET) << "3032" << "xpet -model 3032" << 0x8000 << 72;
+  QTest::newRow("Plus/4") << int(M::Plus4) << "" << "xplus4 -model plus4" << 0x0c00 << 8;
+  QTest::newRow("C16") << int(M::Plus4) << "c16" << "xplus4 -model c16" << 0x0c00 << 8;
+  QTest::newRow("PET 4032") << int(M::PET) << "" << "xpet -model 4032" << 0x8000 << 8;
+  QTest::newRow("PET 8032") << int(M::PET) << "8032" << "xpet -model 8032" << 0x8000 << 8;
+  QTest::newRow("PET 3032") << int(M::PET) << "3032" << "xpet -model 3032" << 0x8000 << 8;
   QTest::newRow("PET 2001") << int(M::PET) << "2001" << "xpet -model 2001" << 0x8000 << 8;
-  QTest::newRow("CBM 610") << int(M::CBM) << "" << "xcbm2 -model 610" << 0xd000 << 72;
-  QTest::newRow("CBM 720") << int(M::CBM) << "720" << "xcbm2 -model 720" << 0xd000 << 72;
-  QTest::newRow("CBM 510") << int(M::CBM) << "510" << "xcbm5x0 -model 510" << 0xd000 << 72;
+  QTest::newRow("CBM 610") << int(M::CBM) << "" << "xcbm2 -model 610" << 0xd000 << 8;
+  QTest::newRow("CBM 720") << int(M::CBM) << "720" << "xcbm2 -model 720" << 0xd000 << 8;
+  QTest::newRow("CBM 510") << int(M::CBM) << "510" << "xcbm5x0 -model 510" << 0xd000 << 8;
 }
 
 void MachinesGuiTests::startersDebugInTheirVice() {

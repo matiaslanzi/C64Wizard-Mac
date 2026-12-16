@@ -13,8 +13,6 @@
 start:
         lda #147               // clear the screen
         jsr CHROUT
-        lda #14                // lowercase characters, so the text shows as written
-        jsr CHROUT
         ldx #0
 print:
         lda message,x          // print with the KERNAL
@@ -34,6 +32,6 @@ wait2:  dex
 
         .encoding "petscii_mixed"
 message:
-        .text "Hello World!"
+        .text "hello world!"
         .byte 13, 0
 end:

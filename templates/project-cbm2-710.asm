@@ -89,7 +89,6 @@ xsave:   .byte 0
 
         .encoding "petscii_mixed"
 message:
-        .byte 14               // lowercase characters, so the text shows as written
-        .text "Hello World!"
+        .text "hello world!"
         .byte 13, 0
 end:

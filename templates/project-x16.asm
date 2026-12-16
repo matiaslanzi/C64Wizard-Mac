@@ -30,6 +30,5 @@ wait:   wai                    // wait for the next interrupt (60 per second)
 
         .encoding "petscii_mixed"
 message:
-        .byte 14               // lowercase characters, so the text shows as written
-        .text "Hello World!"
+        .text "hello world!"
         .byte 13, 0

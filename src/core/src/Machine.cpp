@@ -497,12 +497,7 @@ struct Starter {
   std::string main = "$0000";
   std::string loop;          // the body of the endless loop
   std::string after;         // subroutines, after the loop
-  std::string text = "Hello World!";   // the message, in petscii_mixed
-  std::string textNote;                // a comment after it
-  // switches to the lowercase characters after the screen is cleared, so the text shows as written
-  std::string lowercase =
-      "        lda #14                // lowercase characters, so the text shows as written\n"
-      "        jsr CHROUT\n";
+  std::string message;
 };
 std::string build(const Starter& s) {
   return "// " + s.title + "\n" + s.about + "// Cmd+B builds, Cmd+R builds and runs it in " + s.run + ".\n\n" + s.preamble +
@@ -513,8 +508,7 @@ std::string build(const Starter& s) {
          " \"Main\"\n"
          "start:\n"
          "        lda #147               // clear the screen\n"
-         "        jsr CHROUT\n" +
-         s.lowercase +
+         "        jsr CHROUT\n"
          "        ldx #0\n"
          "print:\n"
          "        lda message,x          // print with the KERNAL\n"
@@ -536,8 +530,8 @@ std::string build(const Starter& s) {
          "        .encoding \"petscii_mixed\"\n"
          "message:\n"
          "        .text \"" +
-         s.text + "\"" + s.textNote +
-         "\n"
+         s.message +
+         "\"\n"
          "        .byte 13, 0\n"
          "end:\n";
 }
@@ -605,6 +599,7 @@ std::string asmStarter(MachineType m, const std::string& model, const std::strin
       } else {
         st.loop = "        inc $d020              // next border color (the VIC-II's; the 40-column screen)\n";
       }
+      st.message = "hello world!";
       return build(st);
     case MachineType::Plus4:
       st.about = std::string("// ") + (id == "c16" ? "C16" : "Plus/4") +
@@ -612,22 +607,15 @@ std::string asmStarter(MachineType m, const std::string& model, const std::strin
       st.run = "VICE (xplus4)";
       st.preamble += ".const BORDER = $ff19           // TED: border color (bits 0-3 color, 4-6 luminance)\n\n";
       st.loop = "        inc BORDER             // next border color\n";
+      st.message = "hello world!";
       return build(st);
     case MachineType::PET: {
       const int cols = screenColumns(m, id);
       st.about = "// " + modelName(m, id) + ", built with Kick Assembler. BASIC starts at $0401.\n";
       st.run = "VICE (xpet)";
-      // BASIC 1 and 2 ignore CHR$(14): set the VIA's CA2 (the character set line) on every PET
-      st.lowercase =
-          "        lda #14                // lowercase characters (the VIA's CA2), so the text shows as written\n"
-          "        sta $e84c\n";
-      // the 2001's own character ROM has the cases swapped in its lowercase set
-      if (id == "2001") {
-        st.text = "hELLO wORLD!";
-        st.textNote = "    // shows as Hello World!: the 2001's lowercase set swaps the cases";
-      }
       st.preamble += ".const SCREEN = $8000           // text screen, " + std::to_string(cols) + " x 25 (no colors)\n\n";
       st.loop = "        inc SCREEN + " + std::to_string(cols - 1) + "      // the top right character changes\n";
+      st.message = "hello world!";
       return build(st);
     }
     case MachineType::CBM: {
@@ -748,8 +736,7 @@ std::string asmStarter(MachineType m, const std::string& model, const std::strin
              "\n"
              "        .encoding \"petscii_mixed\"\n"
              "message:\n"
-             "        .byte 14               // lowercase characters, so the text shows as written\n"
-             "        .text \"Hello World!\"\n"
+             "        .text \"hello world!\"\n"
              "        .byte 13, 0\n"
              "end:\n";
     }
@@ -788,9 +775,6 @@ std::string asmStarter(MachineType m, const std::string& model, const std::strin
              "        jsr $ffd2\n"
              "        lda #$08               // black background and border\n"
              "        sta VIC_COLORS\n"
-             "        lda $9005\n"
-             "        ora #$02               // lowercase characters, so the text shows as written\n"
-             "        sta $9005\n"
              "        ldx #0\n"
              "print:\n"
              "        lda message,x\n"
@@ -817,7 +801,7 @@ std::string asmStarter(MachineType m, const std::string& model, const std::strin
              "\n"
              "        .encoding \"screencode_mixed\"\n"
              "message:\n"
-             "        .text \"Hello World!\"\n"
+             "        .text \"hello world!\"\n"
              "        .byte 0\n";
     }
     case MachineType::Mega65:
@@ -853,8 +837,7 @@ std::string asmStarter(MachineType m, const std::string& model, const std::strin
              "\n"
              "        .encoding \"petscii_mixed\"\n"
              "message:\n"
-             "        .byte 14               // lowercase characters, so the text shows as written\n"
-             "        .text \"Hello World!\"\n"
+             "        .text \"hello world!\"\n"
              "        .byte 13, 0\n";
     case MachineType::CommanderX16:
       return "// " + title +
@@ -890,8 +873,7 @@ std::string asmStarter(MachineType m, const std::string& model, const std::strin
              "\n"
              "        .encoding \"petscii_mixed\"\n"
              "message:\n"
-             "        .byte 14               // lowercase characters, so the text shows as written\n"
-             "        .text \"Hello World!\"\n"
+             "        .text \"hello world!\"\n"
              "        .byte 13, 0\n";
     default:
       return kickAssStarterSource(title);
@@ -900,12 +882,13 @@ std::string asmStarter(MachineType m, const std::string& model, const std::strin
 
 std::string basicStarter(MachineType m, const std::string& title, const std::string& model) {
   const std::string id = modelOf(m, model);
-  const std::string count =
-      "30 for i=1 to 10\n"
-      "40 print i;\n"
-      "50 next i\n"
-      "60 print\n";
-  const std::string head = "10 rem " + title + "\n20 print \"{clr}{swlc}Hello World!\"\n" + count;
+  const std::string head = "10 rem " + title +
+                           "\n"
+                           "20 print \"{clr}hello world!\"\n"
+                           "30 for i=1 to 10\n"
+                           "40 print i;\n"
+                           "50 next i\n"
+                           "60 print\n";
   switch (canon(m)) {
     case MachineType::C128:
       return head +
@@ -918,13 +901,6 @@ std::string basicStarter(MachineType m, const std::string& title, const std::str
              "80 for d=1 to 300:next d\n"
              "90 goto 70\n";
     case MachineType::PET:
-      // BASIC 1 and 2 ignore {swlc}: set the character set line (the VIA's CA2) on every PET. The
-      // 2001's own lowercase set swaps the cases, so its text is written swapped.
-      return "10 rem " + title + "\n20 poke 59468,14:print \"{clr}" + (id == "2001" ? "hELLO wORLD!" : "Hello World!") + "\"\n" +
-             count +
-             "70 print \"{home}{down}{down}\";c:c=c+1\n"   // a counter under the text
-             "80 for d=1 to 300:next d\n"
-             "90 goto 70\n";
     case MachineType::CBM:
       return head +
              "70 print \"{home}{down}{down}\";c:c=c+1\n"   // a counter under the text
@@ -937,7 +913,7 @@ std::string basicStarter(MachineType m, const std::string& title, const std::str
     case MachineType::VIC20:
       return "10 rem " + title +
              "\n"
-             "20 print \"{clr}{swlc}Hello World!\"\n"
+             "20 print \"{clr}hello world!\"\n"
              "30 for i=1 to 10\n"
              "40 print i;\n"
              "50 next i\n"
@@ -948,7 +924,7 @@ std::string basicStarter(MachineType m, const std::string& title, const std::str
     case MachineType::Mega65:
       return "10 rem " + title +
              "\n"
-             "20 print \"{clr}{swlc}Hello World!\"\n"
+             "20 print \"{clr}hello world!\"\n"
              "30 for i=1 to 10\n"
              "40 print i;\n"
              "50 next i\n"
@@ -960,7 +936,7 @@ std::string basicStarter(MachineType m, const std::string& title, const std::str
       // typed in by x16emu (-bas), so no {control codes}: chr$(147) clears the screen
       return "10 rem " + title +
              "\n"
-             "20 print chr$(147);chr$(14);\"Hello World!\"\n"
+             "20 print chr$(147);\"hello world!\"\n"
              "30 for i=1 to 10\n"
              "40 print i;\n"
              "50 next i\n"
@@ -971,7 +947,7 @@ std::string basicStarter(MachineType m, const std::string& title, const std::str
     default:
       return "10 rem " + title +
              "\n"
-             "20 print \"{clr}{swlc}Hello World!\"\n"
+             "20 print \"{clr}hello world!\"\n"
              "30 for i=1 to 10\n"
              "40 print i;\n"
              "50 next i\n"

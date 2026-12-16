@@ -124,8 +124,6 @@ std::string kickAssStarterSource(const std::string& title) {
          "        lda #$00\n"
          "        sta $d020             // border black\n"
          "        sta $d021             // background black\n"
-         "        lda #$17\n"
-         "        sta $d018             // lowercase characters, so the text shows as written\n"
          "        ldx #$00\n"
          "print:\n"
          "        lda message,x\n"
@@ -141,7 +139,7 @@ std::string kickAssStarterSource(const std::string& title) {
          "\n"
          "        .encoding \"screencode_mixed\"\n"
          "message:\n"
-         "        .text \"Hello World!\"\n"
+         "        .text \"hello world!\"\n"
          "        .byte 0\n";
 }
 

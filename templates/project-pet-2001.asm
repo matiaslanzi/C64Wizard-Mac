@@ -13,8 +13,6 @@
 start:
         lda #147               // clear the screen
         jsr CHROUT
-        lda #14                // lowercase characters (the VIA's CA2), so the text shows as written
-        sta $e84c
         ldx #0
 print:
         lda message,x          // print with the KERNAL
@@ -34,6 +32,6 @@ wait2:  dex
 
         .encoding "petscii_mixed"
 message:
-        .text "hELLO wORLD!"    // shows as Hello World!: the 2001's lowercase set swaps the cases
+        .text "hello world!"
         .byte 13, 0
 end:
