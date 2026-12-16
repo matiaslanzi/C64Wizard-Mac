@@ -14,6 +14,9 @@ class QLineEdit;
 class QSpinBox;
 class QTabWidget;
 class ThemesPage;
+namespace samplelibrary {
+class OptionsWidget;
+}
 
 // Tool locations, stored in QSettings. Defaults are auto-detected on first use.
 struct ToolPaths {
@@ -94,6 +97,8 @@ private:
   QCheckBox* m_splash = nullptr;
   QCheckBox* m_minimap = nullptr;
   QCheckBox* m_basicUppercase = nullptr;
+  // where samples and lessons open (SampleLibrary.hpp)
+  samplelibrary::OptionsWidget* m_library = nullptr;
   // assembler formatting (Edit > Re-indent)
   QCheckBox* m_fmtTabs = nullptr;
   QSpinBox* m_fmtCode = nullptr;

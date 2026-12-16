@@ -58,6 +58,8 @@ add_library(c64wizard_app STATIC
   FindInProject.hpp
   Tutorials.cpp
   Tutorials.hpp
+  SampleLibrary.cpp
+  SampleLibrary.hpp
   ThemeManager.cpp
   ThemeManager.hpp
   ThemesPage.cpp

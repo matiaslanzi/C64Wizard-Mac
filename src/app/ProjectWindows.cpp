@@ -44,6 +44,7 @@ MainWindow* MainWindow::newWindow() {
   w->projectSettingsHook = projectSettingsHook;
   w->askSwitchToC64 = askSwitchToC64;
   w->askSampleUpdate = askSampleUpdate;
+  w->askLibraryChoice = askLibraryChoice;
   w->confirmUltimateWrite = confirmUltimateWrite;
   w->resize(size());
   w->move(pos() + QPoint(30, 30));   // cascaded, so both windows can be seen

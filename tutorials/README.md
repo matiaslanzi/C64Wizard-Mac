@@ -1,8 +1,9 @@
 # Tutorials
 
 Help > Assembly Tutorial and Help > BASIC Tutorial in C64Wizard. Every lesson is an ordinary
-C64Wizard project; its comments are the lesson. Choosing a lesson copies its project to
-`~/Documents/C64Wizard Tutorials/<tutorial>/<lesson>` and opens it (see `src/app/Tutorials.cpp`).
+C64Wizard project; its comments are the lesson. Choosing a lesson opens its project here, or, when
+Preferences > General says to copy them, copies it to `<folder>/C64Wizard Tutorials/<tutorial>/<lesson>`
+(Documents by default) and opens the copy (see `src/app/Tutorials.cpp` and `src/app/SampleLibrary.hpp`).
 
 ```
 tutorials/<assembly|basic>/tutorial.json            parts and lessons, in menu order

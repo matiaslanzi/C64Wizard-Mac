@@ -6,6 +6,7 @@
 #include "ThemeManager.hpp"
 #include "HelpWindow.hpp"
 #include "Tutorials.hpp"
+#include "SampleLibrary.hpp"
 
 #include "BitmapEditor.hpp"
 #include "Branding.hpp"
@@ -597,6 +598,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   samplesMenu->setObjectName("menuSamples");
   for (const QString& sample : sampleProjectNames()) {
     QAction* a = samplesMenu->addAction(sample, this, [this, sample] {
+      if (!ensureLibraryChoice()) return;   // asked here, before a new window opens
       openInWindow([sample](MainWindow* w) { return !w->openSampleProject(sample).isEmpty(); });
     });
     a->setObjectName("actionSample" + sample);
@@ -607,6 +609,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     QMenu* menu = help->addMenu(t.valid() ? t.title : QString(key) + " tutorial");
     menu->setObjectName(QString("menuTutorial_") + key);
     tutorials::fillMenu(menu, t, [this](const tutorials::Tutorial& tt, const tutorials::Lesson& l) {
+      if (!ensureLibraryChoice()) return;
       openInWindow([&tt, &l](MainWindow* w) { return !w->openTutorialLesson(tt, l).isEmpty(); });
     });
   }
@@ -2871,7 +2874,24 @@ QString MainWindow::bundledSamplesDir() {
 QString MainWindow::samplesHome() {
   const QString overridden = qEnvironmentVariable("C64W_SAMPLES_HOME");   // tests
   if (!overridden.isEmpty()) return overridden;
-  return QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).filePath("C64Wizard Samples");
+  return QDir(samplelibrary::folder()).filePath("C64Wizard Samples");
+}
+
+bool MainWindow::ensureLibraryChoice() {
+  if (samplelibrary::overriddenByEnvironment() || samplelibrary::asked()) return true;
+  bool copy = QSettings().value("library/copy", false).toBool();
+  QString folder = samplelibrary::folder();
+  if (askLibraryChoice) {
+    if (!askLibraryChoice(copy, folder)) return false;
+  } else {
+    samplelibrary::FirstUseDialog dialog(this);
+    if (dialog.exec() != QDialog::Accepted) return false;   // asked again next time
+    copy = dialog.options()->copy();
+    folder = dialog.options()->chosenFolder();
+  }
+  samplelibrary::save(copy, folder);
+  samplelibrary::setAsked();
+  return true;
 }
 
 QStringList MainWindow::sampleProjectNames() {
@@ -2960,11 +2980,33 @@ QString MainWindow::freeOldSampleName(const QString& target, const QDate& date) 
 }
 
 QString MainWindow::openSampleProject(const QString& name) {
+  if (!ensureLibraryChoice()) return {};
+  if (!samplelibrary::copyEnabled()) {
+    // in place: the original in the C64Wizard folder; its build output is gitignored
+    const QString proj = QDir(samplelibrary::originalSamplesDir()).filePath(name + "/" + name + ".c64proj");
+    if (!QFileInfo::exists(proj)) {
+      QMessageBox::warning(this, tr("Open Sample Project"), tr("The %1 sample is missing (%2).").arg(name, proj));
+      return {};
+    }
+    return openProject(proj) ? proj : QString();
+  }
   return openBundledCopy(QDir(bundledSamplesDir()).filePath(name), QDir(samplesHome()).filePath(name), name,
                          tr("Open Sample Project"), tr("sample"));
 }
 
 QString MainWindow::openTutorialLesson(const tutorials::Tutorial& t, const tutorials::Lesson& l) {
+  if (!ensureLibraryChoice()) return {};
+  if (!samplelibrary::copyEnabled()) {
+    // in place: the lesson in the C64Wizard folder's tutorials/
+    const QString proj = QDir(tutorials::lessonOriginal(t, l)).filePath(l.dir + ".c64proj");
+    if (!QFileInfo::exists(proj)) {
+      QMessageBox::warning(this, t.title, tr("The lesson %1 is missing (%2).").arg(l.dir, proj));
+      return {};
+    }
+    if (!openProject(proj)) return {};
+    tutorials::markOpened(t, l);
+    return proj;
+  }
   // a copy made before the folder's spelling changed ("colour"): it holds the user's work, open it as it is
   if (const QString old = tutorials::oldLessonProject(t, l); !old.isEmpty()) {
     if (!openProject(old)) return {};

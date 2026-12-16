@@ -1,12 +1,16 @@
 // Help > Assembly Tutorial / BASIC Tutorial: the bundled lesson projects, the menus, opening a
 // lesson (copy + open + tick), and every lesson building with the real tools when they're there.
 #include "MainWindow.hpp"
+#include "SampleLibrary.hpp"
 #include "Tutorials.hpp"
 
 #include "c64core/ProjectFile.hpp"
 #include "c64core/Toolchain.hpp"
 
 #include <QAction>
+#include <QCheckBox>
+#include <QLineEdit>
+#include <QPushButton>
 #include <QApplication>
 #include <QDir>
 #include <QFile>
@@ -35,6 +39,10 @@ private slots:
   void openingALessonCopiesOpensAndTicks();
   void oldColourCopiesStillOpen();
   void updatedLessonsAskOnlyWhenEdited();
+  void inPlaceWhenCopyIsOff();
+  void copiesToTheChosenFolder();
+  void firstUseAsksOnce();
+  void libraryOptionsWidget();
   void assemblyLessonsAssemble();
   void basicLessonsTokenize();
 
@@ -58,6 +66,100 @@ void TutorialsGuiTests::init() {
   qputenv("C64W_TUTORIALS_HOME", m_tmp->filePath("tutorials").toUtf8());
   qputenv("C64W_SAMPLES_HOME", m_tmp->filePath("samples").toUtf8());
   m_w = std::make_unique<MainWindow>();
+}
+
+// Samples and Tutorials (SampleLibrary.hpp): without the tests' C64W_*_HOME the user's choice counts
+static void useTheUsersChoice() {
+  qunsetenv("C64W_TUTORIALS_HOME");
+  qunsetenv("C64W_SAMPLES_HOME");
+}
+
+void TutorialsGuiTests::inPlaceWhenCopyIsOff() {
+  useTheUsersChoice();
+  QVERIFY(!samplelibrary::copyEnabled());   // off by default
+  m_w->askLibraryChoice = [](bool& copy, QString&) {
+    copy = false;
+    return true;
+  };
+  const tutorials::Tutorial t = tutorials::load("assembly");
+  const tutorials::Lesson l = t.parts.first().lessons.first();
+  const QString proj = m_w->openTutorialLesson(t, l);
+  QCOMPARE(proj, QDir(samplelibrary::originalTutorialsDir()).filePath("assembly/" + l.dir + "/" + l.dir + ".c64proj"));
+  QVERIFY(QFileInfo(proj).canonicalFilePath().startsWith(QDir(C64W_SOURCE_TUTORIALS_DIR).canonicalPath()));
+  QVERIFY(tutorials::wasOpened(t, l));
+  QVERIFY(!QFileInfo::exists(QDir(proj).filePath("../.c64wizard-sample")));   // no copy, no stamp
+  const QString sample = m_w->openSampleProject("HelloTest");
+  QCOMPARE(sample, QDir(samplelibrary::originalSamplesDir()).filePath("HelloTest/HelloTest.c64proj"));
+  QVERIFY(!QFileInfo::exists(QDir(samplelibrary::originalSamplesDir()).filePath("HelloTest/.c64wizard-sample")));
+}
+
+void TutorialsGuiTests::copiesToTheChosenFolder() {
+  useTheUsersChoice();
+  const QString lib = m_tmp->filePath("my library");
+  m_w->askLibraryChoice = [&](bool& copy, QString& folder) {
+    copy = true;
+    folder = lib;
+    return true;
+  };
+  const tutorials::Tutorial t = tutorials::load("basic");
+  const tutorials::Lesson l = t.parts.first().lessons.first();
+  const QString proj = m_w->openTutorialLesson(t, l);
+  QCOMPARE(proj, QDir(lib).filePath("C64Wizard Tutorials/" + t.title + "/" + l.dir + "/" + l.dir + ".c64proj"));
+  QVERIFY(QFileInfo::exists(proj));
+  const QString sample = m_w->openSampleProject("HelloTest");
+  QCOMPARE(sample, QDir(lib).filePath("C64Wizard Samples/HelloTest/HelloTest.c64proj"));
+  QVERIFY(QFileInfo::exists(sample));
+  QVERIFY(samplelibrary::copyEnabled());
+  QCOMPARE(samplelibrary::folder(), lib);
+}
+
+void TutorialsGuiTests::firstUseAsksOnce() {
+  useTheUsersChoice();
+  int asked = 0;
+  bool answer = false;   // Cancel first
+  m_w->askLibraryChoice = [&](bool& copy, QString&) {
+    ++asked;
+    copy = false;
+    return answer;
+  };
+  const tutorials::Tutorial t = tutorials::load("assembly");
+  const tutorials::Lesson l = t.parts.first().lessons.first();
+  QVERIFY(m_w->openTutorialLesson(t, l).isEmpty());   // cancelled: nothing opens ...
+  QCOMPARE(asked, 1);
+  QVERIFY(!samplelibrary::asked());   // ... and the question comes again
+  answer = true;
+  QVERIFY(!m_w->openTutorialLesson(t, l).isEmpty());
+  QCOMPARE(asked, 2);
+  QVERIFY(samplelibrary::asked());
+  QVERIFY(!m_w->openSampleProject("HelloTest").isEmpty());
+  QVERIFY(!m_w->openTutorialLesson(t, l).isEmpty());
+  QCOMPARE(asked, 2);   // never again, for samples or lessons
+  // the tests' own folders never ask
+  QSettings().remove("library/asked");
+  qputenv("C64W_SAMPLES_HOME", m_tmp->filePath("samples").toUtf8());
+  QVERIFY(m_w->ensureLibraryChoice());
+  QCOMPARE(asked, 2);
+}
+
+void TutorialsGuiTests::libraryOptionsWidget() {
+  useTheUsersChoice();
+  samplelibrary::FirstUseDialog dialog;
+  auto* box = dialog.findChild<QCheckBox*>("checkLibraryCopy");
+  auto* folder = dialog.findChild<QLineEdit*>("editLibraryFolder");
+  auto* choose = dialog.findChild<QPushButton*>("buttonLibraryFolder");
+  QVERIFY(box && folder && choose);
+  QVERIFY(!box->isChecked());   // off by default, with Documents as the folder
+  QCOMPARE(folder->text(), samplelibrary::defaultFolder());
+  QVERIFY(!folder->isEnabled());
+  QVERIFY(!choose->isEnabled());
+  box->setChecked(true);
+  QVERIFY(folder->isEnabled());
+  QVERIFY(choose->isEnabled());
+  const QString text = samplelibrary::FirstUseDialog::explanation();
+  QVERIFY(text.contains("straight from the C64Wizard folder"));
+  QVERIFY(text.contains("copy them to a folder you choose"));
+  // the folder named is the one holding the samples and tutorials
+  QVERIFY(text.contains(QDir::toNativeSeparators(QFileInfo(samplelibrary::originalSamplesDir()).absolutePath())));
 }
 
 void TutorialsGuiTests::cleanup() {

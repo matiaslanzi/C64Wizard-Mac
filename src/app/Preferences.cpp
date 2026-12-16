@@ -3,6 +3,7 @@
 #include "Preferences.hpp"
 #include "TemplateFolder.hpp"
 #include "HelpWindow.hpp"
+#include "SampleLibrary.hpp"
 #include "SetupWizard.hpp"
 #include "ThemesPage.hpp"
 
@@ -365,6 +366,9 @@ PreferencesDialog::PreferencesDialog(QWidget* parent) : QDialog(parent) {
     row->addStretch();
     form->addRow(tr("Templates:"), row);
   }
+  // Samples and Tutorials: open them in place, or copy them to a folder (SampleLibrary.hpp)
+  m_library = new samplelibrary::OptionsWidget(this);
+  form->addRow(tr("Samples and Tutorials:"), m_library);
   auto* wizard = new QPushButton(tr("Run Setup Wizard…"), this);
   wizard->setObjectName("buttonSetupWizard");
   connect(wizard, &QPushButton::clicked, this, [this] {
@@ -483,6 +487,9 @@ void PreferencesDialog::accept() {
   st.setValue("asmFormat/useTabs", m_fmtTabs->isChecked());
   st.setValue("asmFormat/lowercaseMnemonics", m_fmtCase->currentIndex() == 1);
   st.setValue("asmFormat/onSave", m_fmtOnSave->isChecked());
+  if (m_library->copy() != samplelibrary::copyEnabled() || QDir(m_library->chosenFolder()) != QDir(samplelibrary::folder()))
+    samplelibrary::setAsked();   // chosen here already: the first sample or lesson needn't ask
+  samplelibrary::save(m_library->copy(), m_library->chosenFolder());
   m_themes->commit();
   m_ultimate->save();
   QDialog::accept();

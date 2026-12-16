@@ -64,7 +64,7 @@ cmake/       helper scripts
 | Graphics | `DocumentEditor` → `GraphicsEditor` → `SpriteEditor` (+ `SpriteLayers.cpp`), `CharsetEditor`; `CellEditor` → `CharScreenEditor`, `MapEditor`; `BitmapEditor`; `GraphicsWidgets` (canvases, drawing) |
 | Media | `MediaEditor` (disks, T64), `TapeView` (TAP), `RelEditor` |
 | Bytes | `ByteEditor`, `HexView`, `ByteOps` |
-| Look and help | `ThemeManager`, `ThemesPage`, `HelpWindow`, `Tutorials` |
+| Look and help | `ThemeManager`, `ThemesPage`, `HelpWindow`, `Tutorials`, `SampleLibrary` (where samples and lessons open) |
 | Ultimate (REST API) | `UltimateClient` (queue, timeouts, errors, the API's doc notes at the top), `UltimateSettings` (QSettings + Keychain), `MainWindowUltimate.cpp` (menu, toolbar, docks, Build & Run), `UltimatePanel` (dock), `UltimateWatch` (watch polling, CSV), `UltimateLive` (live editing bar and diffs); `UltimatePage` in `Preferences` |
 | Hardware tests | `HardwareTestRunner` (Ultimate and VICE targets, runner), `HardwareTestsPanel` (dock); `src/cli/HwTestMain.cpp` (`c64w-build --hwtest`). These and `ViceConnection` form the `c64_ultimate` library the CLI links too |
 
@@ -325,6 +325,10 @@ server in `tests/gui/FakeUltimate.hpp`) that answers the documented requests.
   every page and link opens. *Auto [help_gui].*
 - [ ] **Tutorials.** Help > Assembly Tutorial / BASIC Tutorial; open a lesson, build and run
   it. *Auto [tutorials_gui]; some lessons clicked.*
+- [ ] **Samples and Tutorials folder.** With fresh preferences, open a sample: a dialog explains
+  opening in place versus copying, once. Off opens from the C64Wizard folder; on copies to the
+  chosen folder (Preferences > General). *Auto [tutorials_gui]; the dialog itself **never
+  clicked**.*
 - [ ] **Commodore Navigator.** Help > Commodore Navigator, and the links in assembly lesson
   32 and the memory map page. Expected: they open in your browser. *Both URLs answered HTTP
   200 on 2026-12-11; a click in the app was **never checked**.*

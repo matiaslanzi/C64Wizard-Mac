@@ -205,11 +205,13 @@ images. More files for a build's disk go in the main element's `target.diskFiles
 
 ## Debugging
 
-The quickest way in is **Help > Open Sample Project > DebugDemo**. It copies the sample to
-`~/Documents/C64Wizard Samples/DebugDemo` (an existing copy is kept; when the bundled sample
-is newer, an unchanged copy is updated, and an edited one is updated only if you agree, with
-your copy moved to `DebugDemo-old-<date>`) and opens it with a
-breakpoint already set. Its `README.md` walks through every step. Recently opened projects
+The quickest way in is **Help > Open Sample Project > DebugDemo**. It opens the sample with a
+breakpoint already set: in place, from the C64Wizard folder's `samples/DebugDemo`, or, when
+**Copy samples and tutorials to a separate folder** is on (Preferences > General; the first
+sample or lesson you open asks), as a copy in `<folder>/C64Wizard Samples/DebugDemo` (Documents
+by default; an existing copy is kept; when the bundled sample is newer, an unchanged copy is
+updated, and an edited one is updated only if you agree, with your copy moved to
+`DebugDemo-old-<date>`). Its `README.md` walks through every step. Recently opened projects
 are under File > Open Recent.
 
 1. Open a Kick Assembler project, for example the DebugDemo sample.

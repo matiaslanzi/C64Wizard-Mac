@@ -1,6 +1,7 @@
 // The Assembly and BASIC tutorials: their lessons and the copies opened from them (see Tutorials.hpp).
 
 #include "Tutorials.hpp"
+#include "SampleLibrary.hpp"
 
 #include <QAction>
 #include <QCoreApplication>
@@ -12,7 +13,6 @@
 #include <QJsonObject>
 #include <QMenu>
 #include <QSettings>
-#include <QStandardPaths>
 
 namespace tutorials {
 
@@ -28,7 +28,7 @@ QString bundledDir() {
 QString home() {
   const QString overridden = qEnvironmentVariable("C64W_TUTORIALS_HOME");
   if (!overridden.isEmpty()) return overridden;
-  return QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).filePath("C64Wizard Tutorials");
+  return QDir(samplelibrary::folder()).filePath("C64Wizard Tutorials");
 }
 
 Tutorial load(const QString& key) {
@@ -59,6 +59,10 @@ Tutorial load(const QString& key) {
 QString lessonSource(const Tutorial& t, const Lesson& l) { return QDir(bundledDir()).filePath(t.key + "/" + l.dir); }
 
 QString lessonCopy(const Tutorial& t, const Lesson& l) { return QDir(home()).filePath(t.title + "/" + l.dir); }
+
+QString lessonOriginal(const Tutorial& t, const Lesson& l) {
+  return QDir(samplelibrary::originalTutorialsDir()).filePath(t.key + "/" + l.dir);
+}
 
 QString oldSpelling(const QString& dir) {
   QString old = dir;

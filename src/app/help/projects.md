@@ -88,10 +88,18 @@ disk images work as they are.
 
 ## Sample projects
 
-**Help > Open Sample Project** copies a sample to `~/Documents/C64Wizard Samples/<name>` and
-opens it. Your copy is kept if you open the sample again. When the app has a newer version
-of a sample, a copy you haven't changed is updated without a question; if you changed it,
-the app asks first and moves your copy to `<name>-old-<date>`.
+**Help > Open Sample Project** opens a sample. The first time you open a sample or a tutorial
+lesson, C64Wizard asks how to open them; you can change it later in **Preferences > General**,
+under **Samples and Tutorials**:
+
+- **Copy samples and tutorials to a separate folder** off (the default): samples and lessons
+  open straight from the C64Wizard folder (its `samples` and `tutorials` folders). You work on
+  the originals, and your changes are saved there.
+- On: a sample is copied to `<folder>/C64Wizard Samples/<name>` and opened, where `<folder>` is
+  the one you choose (Documents unless you pick another). Your copy is kept if you open the
+  sample again. When the app has a newer version of a sample, a copy you haven't changed is
+  updated without a question; if you changed it, the app asks first and moves your copy to
+  `<name>-old-<date>`.
 
 | Sample | Shows |
 |---|---|
@@ -116,9 +124,10 @@ Each sample has a `README.md` with the steps.
 ## Tutorials
 
 **Help > Assembly Tutorial** and **Help > BASIC Tutorial** list the lessons of two courses, by
-part. Each lesson is a project: choosing it copies it to
-`~/Documents/C64Wizard Tutorials/<tutorial>/<lesson>` and opens it, with the same rules as the
-samples (your edits are kept; a newer version is offered as an update). The comments in the code
+part. Each lesson is a project: choosing it opens it as the samples open, in place from the
+C64Wizard folder, or, when **Samples and Tutorials** in Preferences says to copy, as a copy in
+`<folder>/C64Wizard Tutorials/<tutorial>/<lesson>` with the same rules as the samples (your
+edits are kept; a newer version is offered as an update). The comments in the code
 are the lesson: what you will see, a step-by-step walk through the code, and exercises to try.
 Press Cmd+R to run it. Lessons you have opened show a tick in the menu.
 

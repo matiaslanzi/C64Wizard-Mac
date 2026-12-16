@@ -134,11 +134,17 @@ public:
   bool unsupportedMachine() const;
   // tests: answers "switch this project to the C64?" instead of a message box
   std::function<bool(const QString& machineName)> askSwitchToC64;
-  // Copies a bundled sample to ~/Documents/C64Wizard Samples (C64W_SAMPLES_HOME overrides)
-  // unless it is already there, then opens it. Returns the project path or empty.
-  // Copies the sample to samplesHome() on first use. When the bundled sample has changed
-  // since, asks whether to update; the old copy is moved to <name>-old-<date>, never deleted.
+  // Opens a sample. Returns the project path or empty. As Preferences > General says
+  // (SampleLibrary.hpp): in place, from the C64Wizard folder's samples/, or copied to
+  // samplesHome() (C64W_SAMPLES_HOME overrides, for tests) on first use. When the bundled sample
+  // has changed since the copy was made, asks whether to update; the old copy is moved to
+  // <name>-old-<date>, never deleted.
   QString openSampleProject(const QString& name);
+  // The first sample or lesson opened asks once how to open them (samplelibrary::FirstUseDialog);
+  // false when the user cancels it. No question when a test's C64W_*_HOME is set.
+  bool ensureLibraryChoice();
+  // tests: answers that question instead of the dialog (false = Cancel)
+  std::function<bool(bool& copy, QString& folder)> askLibraryChoice;
   static QString freeOldSampleName(const QString& target, const QDate& date);
   // the version stamp of a sample or lesson folder: a hash of its files (build output left out)
   static QString sampleTreeVersion(const QString& dir);
@@ -147,8 +153,8 @@ public:
   static QStringList sampleProjectNames();
   static QString bundledSamplesDir();
   static QString samplesHome();
-  // Help > Assembly Tutorial / BASIC Tutorial: copies the lesson project (as samples are
-  // copied) to tutorials::home() and opens it. Returns the project path or empty.
+  // Help > Assembly Tutorial / BASIC Tutorial: opens the lesson project in place, or copies it
+  // (as samples are copied) to tutorials::home() and opens the copy. Returns the project path or empty.
   QString openTutorialLesson(const tutorials::Tutorial& t, const tutorials::Lesson& l);
   DebugSession* debugSession() const { return m_debug; }
   WatchView* watchView() const { return m_watchView; }

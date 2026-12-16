@@ -1,7 +1,8 @@
 # Sample projects
 
-Ready-made C64Wizard projects. In the app, **Help > Open Sample Project** copies one to
-`~/Documents/C64Wizard Samples/<name>` and opens it; the copies in the app bundle are made from
+Ready-made C64Wizard projects. In the app, **Help > Open Sample Project** opens one from this
+folder, or, when Preferences > General says to copy them, copies it to
+`<folder>/C64Wizard Samples/<name>` (Documents by default) and opens the copy; the copies in the app bundle are made from
 this folder at build time (without any `build/` output). Each sample has its own `README.md`.
 
 | Sample | Shows |
