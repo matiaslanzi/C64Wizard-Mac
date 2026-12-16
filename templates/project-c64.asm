@@ -1,0 +1,27 @@
+// {{title}}
+// Built with Kick Assembler. Cmd+B builds, Cmd+R builds and runs in VICE.
+
+BasicUpstart2(start)          // BASIC line "10 SYS start" so RUN starts the program
+
+        * = $0810 "Main"
+start:
+        lda #$00
+        sta $d020             // border black
+        sta $d021             // background black
+        ldx #$00
+print:
+        lda message,x
+        beq loop
+        sta $0400 + 40*12 + 10,x
+        lda #$01
+        sta $d800 + 40*12 + 10,x
+        inx
+        jmp print
+loop:
+        inc $d020             // flash the border
+        jmp loop
+
+        .encoding "screencode_mixed"
+message:
+        .text "hello from kick assembler"
+        .byte 0

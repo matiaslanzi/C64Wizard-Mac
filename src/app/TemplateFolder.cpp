@@ -5,7 +5,8 @@
 #include "Branding.hpp"
 
 #include <QDir>
-#include <QStandardPaths>
+#include <QCoreApplication>
+#include <QFileInfo>
 #include <QUrl>
 
 namespace templatefolder {
@@ -13,7 +14,11 @@ namespace templatefolder {
 QString path() {
   const QString env = qEnvironmentVariable("C64W_TEMPLATES_DIR");
   if (!env.isEmpty()) return env;
-  return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath("Templates");
+#ifdef C64W_SOURCE_TEMPLATES_DIR
+  // the repository the app was built from comes first: its files are the ones to edit
+  if (QFileInfo(C64W_SOURCE_TEMPLATES_DIR).isDir()) return QDir(C64W_SOURCE_TEMPLATES_DIR).absolutePath();
+#endif
+  return QDir(QCoreApplication::applicationDirPath()).absoluteFilePath("../Resources/templates");
 }
 
 std::string source(c64::templates::Kind kind, c64::MachineType machine, const std::string& model, const std::string& title) {

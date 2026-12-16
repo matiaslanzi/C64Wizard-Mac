@@ -21,8 +21,9 @@ downloads or installs anything itself. Run it again from Help > Setup Wizard… 
 
 - File > New Project (Shift+Cmd+N) creates a folder with a `.c64proj` and a starter `main.asm`.
 - File > New File (Cmd+N) adds a Kick Assembler `.asm` or a BASIC V2 `.bas` file to the project.
-- The sources New Project and New File start from are templates you can edit: Preferences > General >
-  Show Templates Folder (`{{title}}` is the name; Reset Templates puts the defaults back).
+- The sources New Project and New File start from are templates you can edit, in the repository's
+  `templates/` folder (copied into the app bundle for builds used elsewhere). Preferences > General >
+  Show Templates Folder opens it; `{{title}}` is the name; Reset Templates puts the defaults back.
 - Cmd+B builds, Cmd+R builds and runs in VICE. A `.bas` file in the front tab is converted with VICE's `petcat`.
 - `samples/HelloTest` has a test project with `main.asm` and `hello.bas`.
 

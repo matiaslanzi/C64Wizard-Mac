@@ -1,7 +1,8 @@
 #pragma once
-// Where the user's templates for new sources are (c64core/Templates.hpp): a Templates folder
-// in the app's Application Support folder, or C64W_TEMPLATES_DIR (tests, and anyone who wants
-// them elsewhere). New Project and New File read it; Preferences shows and resets it.
+// Where the templates for new sources are (c64core/Templates.hpp): the repository's templates/
+// folder the app was built from, so an edit there needs no rebuild; else the copy in the app
+// bundle (Contents/Resources/templates); C64W_TEMPLATES_DIR overrides both (tests). New
+// Project and New File read it; Preferences shows and resets it.
 
 #include "c64core/Templates.hpp"
 
@@ -9,7 +10,7 @@
 
 namespace templatefolder {
 
-// ~/Library/Application Support/C64Wizard/C64Wizard/Templates, or $C64W_TEMPLATES_DIR.
+// $C64W_TEMPLATES_DIR, else the source tree's templates/, else the bundle's Resources/templates.
 QString path();
 // The source for a new project's main file or a new file, from the folder when it has one.
 std::string source(c64::templates::Kind kind, c64::MachineType machine, const std::string& model, const std::string& title);

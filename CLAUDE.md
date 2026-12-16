@@ -98,6 +98,8 @@ src/cli/      c64w-build
 tests/        GoogleTest core tests, tests/gui/ QtTest GUI tests, tests/data/ fixtures
 samples/      sample projects (Help > Open Sample Project)
 tutorials/    the Assembly and BASIC tutorial lessons
+templates/    New Project / New File templates ({{title}} = the name); the app reads them
+              from here (no rebuild needed), else from its bundle
 docs/         FEATURES.md, DISTRIBUTION.md, REVIEW.md
 cmake/        dependency and build helpers
 scripts/      packaging

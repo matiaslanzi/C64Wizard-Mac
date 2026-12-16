@@ -38,6 +38,7 @@ private slots:
   void init();
   void cleanup();
   void defaultsWithoutAFolder();
+  void theRepositoryFolderByDefault();
   void newProjectUsesTheUsersTemplate();
   void newFilesUseTheUsersTemplates();
   void preferencesShowAndReset();
@@ -77,6 +78,16 @@ void TemplatesGuiTests::defaultsWithoutAFolder() {
   QCOMPARE(readAll(QDir(QFileInfo(proj).path()).filePath("main.asm")),
            QString::fromStdString(c64::machines::asmStarter(c64::MachineType::VIC20, "8k", "Plain")));
   QVERIFY(!QFileInfo::exists(m_templates));   // nothing is written until the folder is shown
+}
+
+// without C64W_TEMPLATES_DIR: the repository's templates/, with every default file
+void TemplatesGuiTests::theRepositoryFolderByDefault() {
+  qunsetenv("C64W_TEMPLATES_DIR");
+  const QString dir = templatefolder::path();
+  QCOMPARE(QFileInfo(dir).fileName(), QString("templates"));
+  QVERIFY(QFileInfo(QDir(dir).filePath("../CMakeLists.txt")).exists());   // the source tree, not Application Support
+  for (const auto& f : c64::templates::defaultFiles())
+    QVERIFY2(QFileInfo::exists(QDir(dir).filePath(QString::fromStdString(f.name))), f.name.c_str());
 }
 
 void TemplatesGuiTests::newProjectUsesTheUsersTemplate() {

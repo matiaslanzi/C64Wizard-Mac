@@ -103,6 +103,7 @@ target_link_libraries(c64wizard_app PRIVATE "-framework AppKit")
 # fallback when the app runs without bundled samples
 target_compile_definitions(c64wizard_app PRIVATE C64W_SOURCE_SAMPLES_DIR="${PROJECT_SOURCE_DIR}/samples"
                            C64W_SOURCE_TUTORIALS_DIR="${PROJECT_SOURCE_DIR}/tutorials"
+                           C64W_SOURCE_TEMPLATES_DIR="${PROJECT_SOURCE_DIR}/templates"
                            C64W_VERSION="${PROJECT_VERSION}")
 
 # In-app help (Help > C64Wizard Help, F1): the viewer and the Markdown pages in help/.
@@ -145,3 +146,10 @@ add_custom_command(TARGET C64Wizard POST_BUILD
   COMMAND ${CMAKE_COMMAND} -DDIR="$<TARGET_BUNDLE_CONTENT_DIR:C64Wizard>/Resources/tutorials"
           -P "${PROJECT_SOURCE_DIR}/cmake/RemoveBuildDirs.cmake"
   COMMENT "Copying tutorials into the app bundle")
+
+# New Project / New File templates, for a copy of the app away from this source tree.
+add_custom_command(TARGET C64Wizard POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_BUNDLE_CONTENT_DIR:C64Wizard>/Resources/templates"
+  COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/templates"
+          "$<TARGET_BUNDLE_CONTENT_DIR:C64Wizard>/Resources/templates"
+  COMMENT "Copying templates into the app bundle")
