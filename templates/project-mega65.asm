@@ -29,5 +29,6 @@ wait2:  dex
 
         .encoding "petscii_mixed"
 message:
-        .text "hello from kick assembler on the mega65"
+        .byte 14               // lowercase characters, so the text shows as written
+        .text "Hello World!"
         .byte 13, 0

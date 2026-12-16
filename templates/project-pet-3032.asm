@@ -13,6 +13,8 @@
 start:
         lda #147               // clear the screen
         jsr CHROUT
+        lda #14                // lowercase characters (the VIA's CA2), so the text shows as written
+        sta $e84c
         ldx #0
 print:
         lda message,x          // print with the KERNAL
@@ -32,6 +34,6 @@ wait2:  dex
 
         .encoding "petscii_mixed"
 message:
-        .text "hello from kick assembler on the pet"
+        .text "Hello World!"
         .byte 13, 0
 end:

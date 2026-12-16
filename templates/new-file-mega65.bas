@@ -1,5 +1,5 @@
 10 rem {{title}}
-20 print "{clr}hello from basic 65"
+20 print "{clr}{swlc}Hello World!"
 30 for i=1 to 10
 40 print i;
 50 next i

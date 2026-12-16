@@ -144,3 +144,23 @@ TEST(Templates, WriteDefaultsFailsWhereNoFolderCanBe) {
   EXPECT_FALSE(writeDefaults((dir.path / "file" / "Templates").string(), false, &error));
   EXPECT_FALSE(error.empty());
 }
+
+// Every starter shows only "Hello World!" (the PET 2001's lowercase set swaps the cases, so it
+// is written swapped there), in the lowercase characters so it shows as written.
+TEST(Templates, StartersSayHelloWorld) {
+  for (MachineType m : starterMachines()) {
+    auto models = machines::models(m);
+    if (models.empty()) models.push_back({"", ""});
+    for (const auto& model : models) {
+      SCOPED_TRACE(machines::displayName(m) + " " + model.id);
+      const bool pet2001 = m == MachineType::PET && model.id == "2001";
+      const std::string text = pet2001 ? "hELLO wORLD!" : "Hello World!";
+      const std::string src = machines::asmStarter(m, model.id, "T");
+      EXPECT_NE(src.find(".text \"" + text + "\""), std::string::npos);
+      EXPECT_EQ(src.find("hello from"), std::string::npos);
+      const std::string bas = machines::basicStarter(m, "T", model.id);
+      EXPECT_NE(bas.find(text + "\""), std::string::npos);
+      EXPECT_EQ(bas.find("hello from"), std::string::npos);
+    }
+  }
+}

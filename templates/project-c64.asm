@@ -8,6 +8,8 @@ start:
         lda #$00
         sta $d020             // border black
         sta $d021             // background black
+        lda #$17
+        sta $d018             // lowercase characters, so the text shows as written
         ldx #$00
 print:
         lda message,x
@@ -23,5 +25,5 @@ loop:
 
         .encoding "screencode_mixed"
 message:
-        .text "hello from kick assembler"
+        .text "Hello World!"
         .byte 0

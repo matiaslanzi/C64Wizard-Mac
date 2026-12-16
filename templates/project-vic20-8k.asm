@@ -15,6 +15,9 @@ start:
         jsr $ffd2
         lda #$08               // black background and border
         sta VIC_COLORS
+        lda $9005
+        ora #$02               // lowercase characters, so the text shows as written
+        sta $9005
         ldx #0
 print:
         lda message,x
@@ -41,5 +44,5 @@ wait2:  dex
 
         .encoding "screencode_mixed"
 message:
-        .text "hello vic-20"
+        .text "Hello World!"
         .byte 0

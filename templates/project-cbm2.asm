@@ -89,6 +89,7 @@ xsave:   .byte 0
 
         .encoding "petscii_mixed"
 message:
-        .text "hello from kick assembler on the cbm-ii"
+        .byte 14               // lowercase characters, so the text shows as written
+        .text "Hello World!"
         .byte 13, 0
 end:

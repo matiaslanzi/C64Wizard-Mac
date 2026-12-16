@@ -1,5 +1,5 @@
 10 rem {{title}}
-20 print chr$(147);"hello from x16 basic"
+20 print chr$(147);chr$(14);"Hello World!"
 30 for i=1 to 10
 40 print i;
 50 next i

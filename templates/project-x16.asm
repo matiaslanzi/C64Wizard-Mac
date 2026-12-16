@@ -30,5 +30,6 @@ wait:   wai                    // wait for the next interrupt (60 per second)
 
         .encoding "petscii_mixed"
 message:
-        .text "hello from kick assembler on the x16"
+        .byte 14               // lowercase characters, so the text shows as written
+        .text "Hello World!"
         .byte 13, 0
