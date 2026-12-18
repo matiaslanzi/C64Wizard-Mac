@@ -85,6 +85,7 @@ src/cli/        c64w-build: headless builds and hardware tests
 tests/          GoogleTest suites for the core; tests/gui/ the QtTest GUI suites
 samples/        sample projects (Help > Open Sample Project)
 tutorials/      the Assembly and BASIC tutorial lessons
+templates/      the New Project and New File templates (editable; see templates/README.txt)
 docs/           features, review checklist, distribution notes
 cmake/          build helpers
 scripts/        release packaging
