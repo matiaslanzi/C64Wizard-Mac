@@ -34,6 +34,9 @@ bool writeGif(const QString& path, const QList<QImage>& frames, const QList<int>
 
 const QVector<QColor>& c64Colors();   // the 16 colors, from c64::Palette::c64()
 QColor c64Color(int index);           // index & 15
+QString c64ColorName(int index);      // "light red"; index & 15
+QImage indexedImage(const c64::Bytes& pixels, int width, int height);   // color indices (0-15) as an RGB image
+std::vector<std::uint32_t> rgbPixels(const QImage& image);               // 0xRRGGBB, row by row
 QVector<QColor> toColors(const c64::Palette& palette);   // ARGB entries as opaque colors
 
 // Renders a bitmap (one image pixel per hires pixel; multicolor pixels are 2 wide).
@@ -145,7 +148,6 @@ public:
   explicit ColorSlots(QWidget* parent = nullptr);
   void setSlots(const QVector<Slot>& slotList);     // keeps the pen if its value still exists
   void setPaletteColors(const QVector<QColor>& colors);   // what slot colors index (C64 by default)
-  void setSlotColor(int pixelValue, int color);
   int pen() const { return m_pen; }              // pixel value of the selected slot
   void setPen(int pixelValue);
   int colorOfPen() const;
@@ -177,7 +179,7 @@ public:
   Tool tool() const { return m_tool; }
   void setShowGrid(bool on);
   bool showGrid() const { return m_grid; }
-  // widget-space centre of a logical pixel, for tests and the hover readout
+  // widget-space center of a logical pixel, for tests and the hover readout
   QPoint pixelCenter(int x, int y) const;
   QSize sizeHint() const override;
   QSize minimumSizeHint() const override;
@@ -264,11 +266,11 @@ private:
 
 // Three columns side by side (items | canvas | colors). Their widths depend only on the
 // window width, never on what they show: a hover readout or a mode switch cannot move them.
-// When narrow, the side columns shrink first (to their minimum), then the centre.
+// When narrow, the side columns shrink first (to their minimum), then the center.
 class EditorColumns : public QWidget {
   Q_OBJECT
 public:
-  EditorColumns(QWidget* left, QWidget* centre, QWidget* right, QWidget* parent = nullptr);
+  EditorColumns(QWidget* left, QWidget* center, QWidget* right, QWidget* parent = nullptr);
   // preferred and minimum width of each column (0 = take the column's own size hint)
   void setWidths(int column, int preferred, int minimum);
   QSize sizeHint() const override;
@@ -320,5 +322,10 @@ public:
   void addWidget(QWidget* widget);
   void addSeparator();
 };
+
+// A flat text button for a row of actions, and an action with a button in a tool row. The names are
+// object names, which the tests find them by.
+QToolButton* menuButton(const QString& name, const QString& text, const QString& tip);
+QAction* addTool(ToolRow* row, const QString& name, const QString& text, const QString& tip);
 
 }  // namespace gfx

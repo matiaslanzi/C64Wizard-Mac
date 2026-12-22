@@ -16,17 +16,18 @@ bool isDigit(char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; 
 bool isNameChar(char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_'; }
 
 // the 56 documented 6502 mnemonics
-constexpr std::array<std::string_view, 56> kLegal = {
-    "ADC", "AND", "ASL", "BCC", "BCS", "BEQ", "BIT", "BMI", "BNE", "BPL", "BRK", "BVC", "BVS", "CLC",
-    "CLD", "CLI", "CLV", "CMP", "CPX", "CPY", "DEC", "DEX", "DEY", "EOR", "INC", "INX", "INY", "JMP",
-    "JSR", "LDA", "LDX", "LDY", "LSR", "NOP", "ORA", "PHA", "PHP", "PLA", "PLP", "ROL", "ROR", "RTI",
-    "RTS", "SBC", "SEC", "SED", "SEI", "STA", "STX", "STY", "TAX", "TAY", "TSX", "TXA", "TXS", "TYA"};
+constexpr std::array<std::string_view, 56> kLegal = {"ADC", "AND", "ASL", "BCC", "BCS", "BEQ", "BIT", "BMI", "BNE", "BPL",
+                                                     "BRK", "BVC", "BVS", "CLC", "CLD", "CLI", "CLV", "CMP", "CPX", "CPY",
+                                                     "DEC", "DEX", "DEY", "EOR", "INC", "INX", "INY", "JMP", "JSR", "LDA",
+                                                     "LDX", "LDY", "LSR", "NOP", "ORA", "PHA", "PHP", "PLA", "PLP", "ROL",
+                                                     "ROR", "RTI", "RTS", "SBC", "SEC", "SED", "SEI", "STA", "STX", "STY",
+                                                     "TAX", "TAY", "TSX", "TXA", "TXS", "TYA"};
 // the undocumented ones, under the names assemblers use for them (Kick Assembler's first)
-constexpr std::array<std::string_view, 37> kIllegal = {
-    "AHX", "ALR", "ANC", "ANC2", "ARR", "AXS", "DCP", "ISC", "LAS", "LAX", "RLA", "RRA", "SAX",
-    "SBC2", "SHX", "SHY", "SLO", "SRE", "TAS", "XAA",   // Kick Assembler
-    "ANE", "ASO", "ASR", "DCM", "HLT", "INS", "ISB", "JAM", "KIL", "LAE", "LSE", "LXA", "SBX",
-    "SHA", "SHS", "SXA", "SYA"};
+constexpr std::array<std::string_view, 37> kIllegal = {"AHX", "ALR", "ANC", "ANC2", "ARR",  "AXS", "DCP", "ISC", "LAS",
+                                                       "LAX", "RLA", "RRA", "SAX",  "SBC2", "SHX", "SHY", "SLO", "SRE",
+                                                       "TAS", "XAA",   // Kick Assembler
+                                                       "ANE", "ASO", "ASR", "DCM",  "HLT",  "INS", "ISB", "JAM", "KIL",
+                                                       "LAE", "LSE", "LXA", "SBX",  "SHA",  "SHS", "SXA", "SYA"};
 
 bool isLegalOpcode(const std::string& m) { return std::find(kLegal.begin(), kLegal.end(), m) != kLegal.end(); }
 }  // namespace

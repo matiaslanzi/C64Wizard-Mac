@@ -50,36 +50,8 @@ void SpriteEditor::buildLayersPanel() {
   });
   auto* v = new QVBoxLayout(m_layersBody);
   v->setContentsMargins(0, 0, 0, 0);
-  auto* top = new QHBoxLayout;
-  m_layerCombo = new QComboBox(box);
-  m_layerCombo->setObjectName("comboLayer");
-  auto* add = new QPushButton(tr("Add"), box);
-  add->setObjectName("buttonAddLayer");
-  add->setToolTip(tr("Add a layer"));
-  m_layerDelete = new QPushButton(tr("Delete"), box);
-  m_layerDelete->setObjectName("buttonDeleteLayer");
-  m_layerDelete->setToolTip(tr("Delete this layer"));
-  top->addWidget(m_layerCombo, 1);
-  top->addWidget(add);
-  top->addWidget(m_layerDelete);
-  v->addLayout(top);
-
-  auto* form = new QFormLayout;
-  m_layerName = new QLineEdit(box);
-  m_layerName->setObjectName("layerName");
-  m_layerBackground = new QSpinBox(box);
-  m_layerBackground->setObjectName("spinLayerBackground");
-  m_layerBackground->setRange(0, 15);
-  m_layerDelay = new QSpinBox(box);
-  m_layerDelay->setObjectName("spinLayerDelay");
-  m_layerDelay->setRange(0, 60000);
-  m_layerDelay->setSingleStep(10);
-  m_layerDelay->setSuffix(tr(" ms"));
-  m_layerDelay->setToolTip(tr("How long this layer shows as a frame of an animated GIF (0: the animation speed)"));
-  form->addRow(tr("Name"), m_layerName);
-  form->addRow(tr("Background"), m_layerBackground);
-  form->addRow(tr("Frame time"), m_layerDelay);
-  v->addLayout(form);
+  v->addLayout(createLayerRow());
+  v->addLayout(createLayerForm());
 
   m_layerPreview = new QLabel(box);
   m_layerPreview->setObjectName("layerPreview");
@@ -92,46 +64,52 @@ void SpriteEditor::buildLayersPanel() {
   m_layerEntries->setObjectName("layerEntries");
   m_layerEntries->setMaximumHeight(90);
   v->addWidget(m_layerEntries);
-  auto* entryButtons = new QHBoxLayout;
-  m_layerAddSprite = new QPushButton(tr("Add Sprite"), box);
-  m_layerAddSprite->setObjectName("buttonAddToLayer");
-  m_layerAddSprite->setToolTip(tr("Put the selected sprite on this layer"));
-  m_layerRemoveSprite = new QPushButton(tr("Remove"), box);
-  m_layerRemoveSprite->setObjectName("buttonRemoveFromLayer");
-  entryButtons->addWidget(m_layerAddSprite);
-  entryButtons->addWidget(m_layerRemoveSprite);
-  v->addLayout(entryButtons);
-
-  auto* grid = new QGridLayout;
-  m_entryX = new QSpinBox(box);
-  m_entryX->setObjectName("spinEntryX");
-  m_entryX->setRange(-64, 511);
-  m_entryY = new QSpinBox(box);
-  m_entryY->setObjectName("spinEntryY");
-  m_entryY->setRange(-64, 255);
-  m_entryColor = new QSpinBox(box);
-  m_entryColor->setObjectName("spinEntryColor");
-  m_entryColor->setRange(0, 15);
-  m_entryExpandX = new QCheckBox(tr("Wide"), box);
-  m_entryExpandX->setObjectName("checkEntryExpandX");
-  m_entryExpandY = new QCheckBox(tr("Tall"), box);
-  m_entryExpandY->setObjectName("checkEntryExpandY");
-  grid->addWidget(new QLabel(tr("X")), 0, 0);
-  grid->addWidget(m_entryX, 0, 1);
-  grid->addWidget(new QLabel(tr("Y")), 0, 2);
-  grid->addWidget(m_entryY, 0, 3);
-  grid->addWidget(new QLabel(tr("Color")), 1, 0);
-  grid->addWidget(m_entryColor, 1, 1);
-  grid->addWidget(m_entryExpandX, 1, 2);
-  grid->addWidget(m_entryExpandY, 1, 3);
-  v->addLayout(grid);
+  v->addLayout(createEntryButtons());
+  v->addLayout(createEntryForm());
   m_rightColumn->addWidget(box);
+  connectLayerEntries();
+}
+
+// The layer shown, Add and Delete.
+QLayout* SpriteEditor::createLayerRow() {
+  auto* top = new QHBoxLayout;
+  m_layerCombo = new QComboBox;
+  m_layerCombo->setObjectName("comboLayer");
+  auto* add = new QPushButton(tr("Add"));
+  add->setObjectName("buttonAddLayer");
+  add->setToolTip(tr("Add a layer"));
+  m_layerDelete = new QPushButton(tr("Delete"));
+  m_layerDelete->setObjectName("buttonDeleteLayer");
+  m_layerDelete->setToolTip(tr("Delete this layer"));
+  top->addWidget(m_layerCombo, 1);
+  top->addWidget(add);
+  top->addWidget(m_layerDelete);
 
   connect(m_layerCombo, &QComboBox::currentIndexChanged, this, [this](int i) {
     if (i >= 0) setCurrentLayer(i);
   });
   connect(add, &QPushButton::clicked, this, &SpriteEditor::addLayer);
   connect(m_layerDelete, &QPushButton::clicked, this, &SpriteEditor::deleteLayer);
+  return top;
+}
+
+QLayout* SpriteEditor::createLayerForm() {
+  auto* form = new QFormLayout;
+  m_layerName = new QLineEdit;
+  m_layerName->setObjectName("layerName");
+  m_layerBackground = new QSpinBox;
+  m_layerBackground->setObjectName("spinLayerBackground");
+  m_layerBackground->setRange(0, 15);
+  m_layerDelay = new QSpinBox;
+  m_layerDelay->setObjectName("spinLayerDelay");
+  m_layerDelay->setRange(0, 60000);
+  m_layerDelay->setSingleStep(10);
+  m_layerDelay->setSuffix(tr(" ms"));
+  m_layerDelay->setToolTip(tr("How long this layer shows as a frame of an animated GIF (0: the animation speed)"));
+  form->addRow(tr("Name"), m_layerName);
+  form->addRow(tr("Background"), m_layerBackground);
+  form->addRow(tr("Frame time"), m_layerDelay);
+
   connect(m_layerName, &QLineEdit::editingFinished, this, [this] {
     if (!hasLayer() || m_layerName->text().toStdString() == layer().name) return;
     const std::string name = m_layerName->text().toStdString();
@@ -145,6 +123,49 @@ void SpriteEditor::buildLayersPanel() {
     if (m_updatingLayers || !hasLayer() || layer().delayMs == ms) return;
     modify(tr("Layer frame time"), [this, ms] { layer().delayMs = ms; });
   });
+  return form;
+}
+
+QLayout* SpriteEditor::createEntryButtons() {
+  auto* entryButtons = new QHBoxLayout;
+  m_layerAddSprite = new QPushButton(tr("Add Sprite"));
+  m_layerAddSprite->setObjectName("buttonAddToLayer");
+  m_layerAddSprite->setToolTip(tr("Put the selected sprite on this layer"));
+  m_layerRemoveSprite = new QPushButton(tr("Remove"));
+  m_layerRemoveSprite->setObjectName("buttonRemoveFromLayer");
+  entryButtons->addWidget(m_layerAddSprite);
+  entryButtons->addWidget(m_layerRemoveSprite);
+  return entryButtons;
+}
+
+// Where the chosen sprite of the layer is, its color and size.
+QLayout* SpriteEditor::createEntryForm() {
+  auto* grid = new QGridLayout;
+  m_entryX = new QSpinBox;
+  m_entryX->setObjectName("spinEntryX");
+  m_entryX->setRange(-64, 511);
+  m_entryY = new QSpinBox;
+  m_entryY->setObjectName("spinEntryY");
+  m_entryY->setRange(-64, 255);
+  m_entryColor = new QSpinBox;
+  m_entryColor->setObjectName("spinEntryColor");
+  m_entryColor->setRange(0, 15);
+  m_entryExpandX = new QCheckBox(tr("Wide"));
+  m_entryExpandX->setObjectName("checkEntryExpandX");
+  m_entryExpandY = new QCheckBox(tr("Tall"));
+  m_entryExpandY->setObjectName("checkEntryExpandY");
+  grid->addWidget(new QLabel(tr("X")), 0, 0);
+  grid->addWidget(m_entryX, 0, 1);
+  grid->addWidget(new QLabel(tr("Y")), 0, 2);
+  grid->addWidget(m_entryY, 0, 3);
+  grid->addWidget(new QLabel(tr("Color")), 1, 0);
+  grid->addWidget(m_entryColor, 1, 1);
+  grid->addWidget(m_entryExpandX, 1, 2);
+  grid->addWidget(m_entryExpandY, 1, 3);
+  return grid;
+}
+
+void SpriteEditor::connectLayerEntries() {
   connect(m_layerEntries, &QListWidget::currentRowChanged, this, [this](int row) {
     if (m_updatingLayers) return;
     m_layerEntry = row;

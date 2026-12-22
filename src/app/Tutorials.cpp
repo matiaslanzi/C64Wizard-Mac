@@ -1,6 +1,8 @@
 // The Assembly and BASIC tutorials: their lessons and the copies opened from them (see Tutorials.hpp).
 
 #include "Tutorials.hpp"
+
+#include "FileTypes.hpp"
 #include "SampleLibrary.hpp"
 
 #include <QAction>
@@ -48,7 +50,7 @@ Tutorial load(const QString& key) {
       const QJsonObject lo = lv.toObject();
       Lesson l{lo.value("dir").toString(), lo.value("title").toString()};
       // only lessons whose project is really there
-      if (!l.dir.isEmpty() && QFileInfo::exists(QDir(dir).filePath(key + "/" + l.dir + "/" + l.dir + ".c64proj")))
+      if (!l.dir.isEmpty() && QFileInfo::exists(filetypes::projectFileIn(QDir(dir).filePath(key + "/" + l.dir), l.dir)))
         part.lessons << l;
     }
     if (!part.lessons.isEmpty()) t.parts << part;
@@ -73,7 +75,7 @@ QString oldSpelling(const QString& dir) {
 QString oldLessonProject(const Tutorial& t, const Lesson& l) {
   const QString old = oldSpelling(l.dir);
   if (old.isEmpty() || QFileInfo(lessonCopy(t, l)).isDir()) return {};
-  const QString proj = QDir(home()).filePath(t.title + "/" + old + "/" + old + ".c64proj");
+  const QString proj = filetypes::projectFileIn(QDir(home()).filePath(t.title + "/" + old), old);
   return QFileInfo::exists(proj) ? proj : QString();
 }
 

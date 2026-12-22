@@ -8,8 +8,9 @@
 #include "HexView.hpp"
 #include "MainWindow.hpp"
 #include "MediaEditor.hpp"
-#include "Preferences.hpp"
 #include "RelEditor.hpp"
+#include "FileTypes.hpp"
+#include "ToolPaths.hpp"
 
 #include "c64core/Gcr.hpp"
 #include "c64core/Media.hpp"
@@ -148,7 +149,7 @@ MediaEditor* G64RelGuiTests::open(const QString& path) {
 void G64RelGuiTests::g64OpensWithTracksAndGcrStatus() {
   const QString path = m_tmp->filePath("disk.g64");
   QVERIFY(writeBytes(path, c64::encodeG64(sampleDisk())->serialize()));
-  QVERIFY(MainWindow::isMediaFile(path));
+  QVERIFY(filetypes::isDiskOrTape(path));
   MediaEditor* e = open(path);
   QVERIFY(e);
   QVERIFY(e->isG64());

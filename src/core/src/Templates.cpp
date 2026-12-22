@@ -4,6 +4,8 @@
 
 #include "c64core/Machine.hpp"
 
+#include "EmbeddedFiles.hpp"
+
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -34,25 +36,7 @@ bool readFile(const fs::path& p, std::string& out) {
   return true;
 }
 
-const char* kReadme =
-    "C64Wizard templates\n"
-    "===================\n"
-    "\n"
-    "New Project and New File start their sources from the files in this folder. Edit one and\n"
-    "the next new project or file uses it; no restart is needed. {{title}} is replaced with the\n"
-    "project's name (New Project) or the file's name (New File).\n"
-    "\n"
-    "Names, most specific first (the first file that is here is used):\n"
-    "\n"
-    "  project-<machine>-<model>.asm   project-<machine>.asm   project.asm     New Project\n"
-    "  new-file-<machine>-<model>.asm  new-file-<machine>.asm  new-file.asm    New File, assembler\n"
-    "  new-file-<machine>-<model>.bas  new-file-<machine>.bas  new-file.bas    New File, BASIC\n"
-    "\n"
-    "<machine> is c64, vic20, c128, plus4, pet, cbm2, mega65 or x16; <model> is the model chosen\n"
-    "in New Project or Project Settings (dtv, scpu, 3k, 8k, 16k, 24k, 80, c16, 8032, 3032, 2001,\n"
-    "620, 710, 720, 510). Delete a file to use the next name in its row, or C64Wizard's own\n"
-    "template when none is here. Preferences > General > Reset Templates puts every file C64Wizard\n"
-    "made back as it was; files you added yourself are kept.\n";
+constexpr const char* kReadmeName = "README.txt";
 }  // namespace
 
 std::string machineKey(MachineType m) {
@@ -93,16 +77,12 @@ std::vector<std::string> candidateNames(Kind kind, MachineType m, const std::str
 }
 
 std::string builtIn(Kind kind, MachineType m, const std::string& model) {
-  const std::string id = machines::normalizedModel(m, model);
-  switch (kind) {
-    case Kind::Project:
-      return machines::asmStarter(m, id, kTitlePlaceholder);
-    case Kind::AsmFile:
-      return kickAssEmptySource(kTitlePlaceholder);
-    case Kind::BasicFile:
-      return machines::basicStarter(m, kTitlePlaceholder, id);
-  }
-  return {};
+  // the Commodore 116 is a C16 in another case
+  if (m == MachineType::Commodore116) return builtIn(kind, MachineType::Plus4, "c16");
+  for (const auto& name : candidateNames(kind, m, model))
+    if (const auto text = embedded::templates(name); !text.empty()) return std::string(text);
+  // a machine without templates of its own: the C64's
+  return m == MachineType::C64 ? std::string() : builtIn(kind, MachineType::C64);
 }
 
 std::string render(const std::string& tmpl, const std::string& title) {
@@ -126,7 +106,8 @@ std::string source(Kind kind, MachineType m, const std::string& model, const std
 }
 
 std::vector<File> defaultFiles() {
-  std::vector<File> files{{"README.txt", kReadme}, {"new-file.asm", builtIn(Kind::AsmFile, MachineType::C64)}};
+  std::vector<File> files{{kReadmeName, std::string(embedded::templates(kReadmeName))},
+                          {"new-file.asm", builtIn(Kind::AsmFile, MachineType::C64)}};
   for (MachineType m : starterMachines()) {
     const std::string key = machineKey(m);
     for (Kind kind : {Kind::Project, Kind::BasicFile}) {

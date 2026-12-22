@@ -2,6 +2,8 @@
 
 #include "DocumentEditor.hpp"
 
+#include "QtConversions.hpp"
+
 #include <QFileInfo>
 #include <QSaveFile>
 #include <QUndoStack>
@@ -36,15 +38,6 @@ private:
 };
 
 }  // namespace
-
-bool writeFileBytes(const QString& path, const QByteArray& bytes, QString* error) {
-  QSaveFile f(path);
-  if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
-    if (error) *error = QObject::tr("Could not write %1").arg(path);
-    return false;
-  }
-  return true;
-}
 
 DocumentEditor::DocumentEditor(QWidget* parent) : QWidget(parent) {
   m_undo = new QUndoStack(this);

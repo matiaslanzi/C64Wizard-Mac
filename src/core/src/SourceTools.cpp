@@ -921,7 +921,7 @@ std::string format(const std::string& text, const FormatOptions& o) {
           out += p.labels[i];
           cur += len(p.labels[i]);
         }
-        const bool labelled = !p.labels.empty();
+        const bool labeled = !p.labels.empty();
         switch (p.kind) {
           case Kind::Labels:
             col = cur;
@@ -930,7 +930,7 @@ std::string format(const std::string& text, const FormatOptions& o) {
             col = 0;
             break;
           case Kind::Declaration:
-            col = labelled ? code : body;
+            col = labeled ? code : body;
             break;
           case Kind::Instruction:
           case Kind::Data:
@@ -943,11 +943,11 @@ std::string format(const std::string& text, const FormatOptions& o) {
             break;
           }
           default:  // Other
-            col = labelled ? (p.statement == "{" ? cur + 1 : code) : ambiguous(p.indentCol);
+            col = labeled ? (p.statement == "{" ? cur + 1 : code) : ambiguous(p.indentCol);
             break;
         }
         if (p.kind != Kind::Labels) {
-          if (labelled && col <= cur) col = cur + 1;
+          if (labeled && col <= cur) col = cur + 1;
           out += padTo(cur, col, o);
           cur = col;
           if (p.kind == Kind::Instruction || p.kind == Kind::Data) {
@@ -970,7 +970,7 @@ std::string format(const std::string& text, const FormatOptions& o) {
         }
         raw = out + cr;
         // the block a "name: {" line opens starts at the line's column
-        if (labelled && p.kind == Kind::Other && p.statement.rfind('{', 0) == 0) col = 0;
+        if (labeled && p.kind == Kind::Other && p.statement.rfind('{', 0) == 0) col = 0;
         break;
       }
     }

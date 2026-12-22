@@ -149,7 +149,7 @@ public:
   // The gutter widget (breakpoint margin + line numbers) and the breakpoint margin's width.
   QWidget* gutter() const { return m_lineNumbers; }
   static int breakpointMarginWidth();
-  // Vertical centre of a line in gutter coordinates, -1 if it is not visible.
+  // Vertical center of a line in gutter coordinates, -1 if it is not visible.
   int lineCenterY(int line) const;
 
   // The label-like word at a position ("counter", "screen.top"), empty if there is none.
@@ -162,13 +162,10 @@ public:
   QUrl linkAt(const QPoint& viewportPos) const;
   bool openLinkAt(const QPoint& viewportPos);
 
-  // The minimap (on by default; View > Show Minimap and Preferences, stored in "editor/minimap").
+  // The minimap (on by default; View > Show Minimap and Preferences: settings::minimap()).
   Minimap* minimap() const { return m_minimap; }
   void setMinimapVisible(bool on);
   bool minimapVisible() const { return m_minimapOn; }
-  static bool minimapSetting();
-  // Preferences > Editor: show BASIC listings in uppercase, as the C64 does (on by default).
-  static bool basicUppercaseSetting();
   // This editor shows BASIC as the C64 does (a .bas file, with the setting on).
   bool basicUppercase() const;
   QList<int> errorLines() const { return m_errorLines; }

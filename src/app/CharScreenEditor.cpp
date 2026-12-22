@@ -3,6 +3,8 @@
 #include "CharScreenEditor.hpp"
 
 #include "CharsetEditor.hpp"
+#include "FileTypes.hpp"
+#include "QtConversions.hpp"
 
 #include <QComboBox>
 #include <QFile>
@@ -10,8 +12,8 @@
 #include <QFileInfo>
 #include <QGridLayout>
 #include <QHBoxLayout>
-#include <QLabel>
 #include <QInputDialog>
+#include <QLabel>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
@@ -26,39 +28,18 @@ struct ScreenSnapshot : DocumentEditor::Snapshot {
   int screen = 0;
 };
 
-QByteArray toQByteArray(const c64::Bytes& b) {
-  return QByteArray(reinterpret_cast<const char*>(b.data()), static_cast<qsizetype>(b.size()));
-}
-
-QString labelPrefix(const QString& path) {
-  QString base = QFileInfo(path).completeBaseName();
-  for (QChar& c : base)
-    if (!c.isLetterOrNumber()) c = '_';
-  if (base.isEmpty() || base.at(0).isDigit()) base.prepend("screen_");
-  return base;
-}
-
-QToolButton* menuButton(const QString& name, const QString& text, const QString& tip) {
-  auto* b = new QToolButton;
-  b->setObjectName(name);
-  b->setText(text);
-  b->setToolTip(tip);
-  b->setAutoRaise(true);
-  return b;
-}
-
 }  // namespace
 
 CharScreenEditor::CharScreenEditor(QWidget* parent) : CellEditor(parent) {
   setObjectName("CharScreenEditor");
-  auto* exportButton = menuButton("buttonExport", tr("Export…"), tr("Export this screen"));
+  auto* exportButton = gfx::menuButton("buttonExport", tr("Export…"), tr("Export this screen"));
   connect(exportButton, &QToolButton::clicked, this, &CharScreenEditor::showExportMenu);
   m_actions->addWidget(exportButton);
-  auto* importButton = menuButton("buttonImport", tr("Import…"), tr("Import a charset or screen data"));
+  auto* importButton = gfx::menuButton("buttonImport", tr("Import…"), tr("Import a charset or screen data"));
   connect(importButton, &QToolButton::clicked, this, &CharScreenEditor::showImportMenu);
   m_actions->addWidget(importButton);
-  auto* charsetButton = menuButton("buttonLoadRom", tr("Load ROM Charset…"),
-                                   tr("Use the project machine's own characters (read from VICE, © Commodore)"));
+  auto* charsetButton = gfx::menuButton("buttonLoadRom", tr("Load ROM Charset…"),
+                                        tr("Use the project machine's own characters (read from VICE, © Commodore)"));
   connect(charsetButton, &QToolButton::clicked, this, &CharScreenEditor::showCharsetMenu);
   m_actions->addWidget(charsetButton);
 
@@ -267,8 +248,8 @@ c64::Bytes CharScreenEditor::serializeProject() const { return m_project.seriali
 // ---------------------------------------------------------------------- export / import
 
 bool CharScreenEditor::exportKickAsm(const QString& path, bool withCharset, QString* error) {
-  const std::string src =
-      c64::charScreenKickAsm(m_project, static_cast<std::size_t>(m_screen), labelPrefix(path).toStdString(), withCharset);
+  const std::string src = c64::charScreenKickAsm(m_project, static_cast<std::size_t>(m_screen),
+                                                 labelForFile(path, "screen_").toStdString(), withCharset);
   return writeFileBytes(path, QByteArray::fromStdString(src), error);
 }
 
@@ -326,8 +307,8 @@ bool CharScreenEditor::importScreenRaw(const QString& path, QString* error) {
 }
 
 void CharScreenEditor::writeExportTarget(const QString& path, QString* error) {
-  const QString ext = QFileInfo(path).suffix().toLower();
-  if (ext == "asm" || ext == "s" || ext == "inc") exportKickAsm(path, true, error);
+  const QString ext = filetypes::suffixOf(path);
+  if (filetypes::isAssemblerExport(path)) exportKickAsm(path, true, error);
   else if (ext == "png") exportPng(path, error);
   else exportRaw(path, error);
 }

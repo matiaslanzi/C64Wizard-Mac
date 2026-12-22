@@ -52,9 +52,7 @@ struct LineHit {
 };
 QList<LineHit> lineHits(const QString& text, const QList<Match>& matches);
 
-// True for files Find in Project may read and write: text sources by suffix, not graphics,
-// disk images or binaries (a NUL byte in the first 8 KB also counts as binary).
-bool isSearchableSuffix(const QString& path);
+// A NUL byte in the first 8 KB: not text.
 bool looksBinary(const QByteArray& head);
 
 }  // namespace search

@@ -22,7 +22,8 @@ bool overriddenByEnvironment() {
   return !qEnvironmentVariable("C64W_SAMPLES_HOME").isEmpty() || !qEnvironmentVariable("C64W_TUTORIALS_HOME").isEmpty();
 }
 
-bool copyEnabled() { return overriddenByEnvironment() || QSettings().value("library/copy", false).toBool(); }
+bool copyPreference() { return QSettings().value("library/copy", false).toBool(); }
+bool copyEnabled() { return overriddenByEnvironment() || copyPreference(); }
 
 QString defaultFolder() { return QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation); }
 
@@ -96,7 +97,7 @@ OptionsWidget::OptionsWidget(QWidget* parent) : QWidget(parent) {
   layout->setContentsMargins(0, 0, 0, 0);
   layout->addWidget(m_copy);
   layout->addLayout(row);
-  setValues(QSettings().value("library/copy", false).toBool(), folder());
+  setValues(copyPreference(), folder());
 }
 
 bool OptionsWidget::copy() const { return m_copy->isChecked(); }

@@ -36,8 +36,8 @@ public:
   gfx::EditorColumns* columns() const { return m_columns; }
 
   // column widths of all graphics editors: the canvas keeps its space, the sides give first
-  static constexpr int kCentrePreferred = 420;
-  static constexpr int kCentreMinimum = 220;
+  static constexpr int kCenterPreferred = 420;
+  static constexpr int kCenterMinimum = 220;
   static constexpr int kRightPreferred = 330;
   static constexpr int kRightMinimum = 210;
 
@@ -83,6 +83,10 @@ protected:
   QLabel* m_status = nullptr;
 
 private:
+  void createCanvas();
+  QWidget* createPixelTools();
+  QWidget* createItemColumn();
+  QWidget* createColorColumn();
   void applyOp(const QString& text, void (*op)(c64::Bytes&, const c64::BitmapLayout&));
   void updateStatus(int x = -1, int y = -1);
 

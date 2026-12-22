@@ -1,0 +1,100 @@
+{
+  "format": "c64wizard-color-scheme",
+  "version": 1,
+  "name": "Solarized Dark",
+  "appearance": "dark",
+  "font": "",
+  "colors": {
+    "background": "#002b36",
+    "text": {
+      "color": "#93a1a1",
+      "bold": false,
+      "italic": false
+    },
+    "currentLine": "#073642",
+    "selection": "#274f5a",
+    "selectionText": {
+      "color": "#fdf6e3",
+      "bold": false,
+      "italic": false
+    },
+    "lineNumber": {
+      "color": "#708387",
+      "bold": false,
+      "italic": false
+    },
+    "currentLineNumber": {
+      "color": "#93a1a1",
+      "bold": false,
+      "italic": false
+    },
+    "gutter": "#073642",
+    "breakpoint": "#f0524f",
+    "debuggerLine": "#33300e",
+    "debuggerMarker": "#b58900",
+    "errorLine": "#4a1f24",
+    "errorMarker": "#f0524f",
+    "searchHit": "#3a2e08",
+    "searchMarker": "#cb4b16",
+    "mnemonic": {
+      "color": "#3a9ae0",
+      "bold": true,
+      "italic": false
+    },
+    "illegal": {
+      "color": "#e8609a",
+      "bold": true,
+      "italic": false
+    },
+    "directive": {
+      "color": "#8a8fe0",
+      "bold": false,
+      "italic": false
+    },
+    "preprocessor": {
+      "color": "#e06a30",
+      "bold": false,
+      "italic": false
+    },
+    "function": {
+      "color": "#2aa198",
+      "bold": false,
+      "italic": false
+    },
+    "number": {
+      "color": "#c29a10",
+      "bold": false,
+      "italic": false
+    },
+    "string": {
+      "color": "#2aa198",
+      "bold": false,
+      "italic": false
+    },
+    "comment": {
+      "color": "#8fa0a0",
+      "bold": false,
+      "italic": true
+    },
+    "label": {
+      "color": "#859900",
+      "bold": true,
+      "italic": false
+    },
+    "basicKeyword": {
+      "color": "#3a9ae0",
+      "bold": true,
+      "italic": false
+    },
+    "basicLineNumber": {
+      "color": "#7e9094",
+      "bold": true,
+      "italic": false
+    },
+    "controlCode": {
+      "color": "#8a8fe0",
+      "bold": true,
+      "italic": false
+    }
+  }
+}

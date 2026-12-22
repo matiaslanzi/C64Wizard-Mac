@@ -3,6 +3,7 @@
 #include "HardwareTestsPanel.hpp"
 
 #include "HardwareTestRunner.hpp"
+#include "UiStyle.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -88,7 +89,7 @@ HardwareTestsPanel::HardwareTestsPanel(QWidget* parent) : QWidget(parent), m_run
     auto* item = m_tree->topLevelItem(index);
     if (!item) return;
     item->setText(1, r.passed ? tr("✔ passed") : r.skipped ? tr("– skipped") : tr("✘ failed"));
-    item->setForeground(1, r.passed ? QColor(46, 157, 75) : r.skipped ? QColor(128, 128, 128) : QColor(210, 60, 60));
+    item->setForeground(1, r.passed ? uistyle::okColor() : r.skipped ? QColor(128, 128, 128) : uistyle::failedColor());
     item->setText(2, QString::number(r.seconds, 'f', 2) + " s");
     item->setText(3, QString::fromStdString(r.failure));
     item->setToolTip(3, QString::fromStdString(r.failure));

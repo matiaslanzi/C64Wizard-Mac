@@ -76,7 +76,8 @@ void TemplatesGuiTests::defaultsWithoutAFolder() {
   const QString proj = m_w->createProject("Plain", m_tmp->path(), c64::MachineType::VIC20, "8k");
   QVERIFY(!proj.isEmpty());
   QCOMPARE(readAll(QDir(QFileInfo(proj).path()).filePath("main.asm")),
-           QString::fromStdString(c64::machines::asmStarter(c64::MachineType::VIC20, "8k", "Plain")));
+           QString::fromStdString(
+               c64::templates::source(c64::templates::Kind::Project, c64::MachineType::VIC20, "8k", "Plain", "")));
   QVERIFY(!QFileInfo::exists(m_templates));   // nothing is written until the folder is shown
 }
 
@@ -100,7 +101,8 @@ void TemplatesGuiTests::newProjectUsesTheUsersTemplate() {
   // the C128 has no template of its own here: the built-in one
   const QString other = m_w->createProject("Other", m_tmp->path(), c64::MachineType::C128);
   QCOMPARE(readAll(QDir(QFileInfo(other).path()).filePath("main.asm")),
-           QString::fromStdString(c64::machines::asmStarter(c64::MachineType::C128, "", "Other")));
+           QString::fromStdString(
+               c64::templates::source(c64::templates::Kind::Project, c64::MachineType::C128, "", "Other", "")));
 }
 
 void TemplatesGuiTests::newFilesUseTheUsersTemplates() {

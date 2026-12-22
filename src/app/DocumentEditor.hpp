@@ -103,6 +103,3 @@ private:
   c64::MachineType m_machine = c64::MachineType::C64;
   std::string m_model;
 };
-
-// Writes bytes to a file safely (QSaveFile); the error names the file.
-bool writeFileBytes(const QString& path, const QByteArray& bytes, QString* error);

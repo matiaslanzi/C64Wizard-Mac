@@ -8,6 +8,7 @@
 #include "c64core/Graphics.hpp"
 
 class QCheckBox;
+class QLayout;
 class QLineEdit;
 class QListWidget;
 class QComboBox;
@@ -90,7 +91,13 @@ private:
   void showExportMenu();
   void showImport();
   void updatePreview();
+  // the Layers panel (SpriteLayers.cpp)
   void buildLayersPanel();
+  QLayout* createLayerRow();
+  QLayout* createLayerForm();
+  QLayout* createEntryButtons();
+  QLayout* createEntryForm();
+  void connectLayerEntries();
   void updateLayers();
   bool hasLayer() const;
   c64::SpriteLayer& layer();

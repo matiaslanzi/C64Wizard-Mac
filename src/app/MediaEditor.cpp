@@ -2,58 +2,39 @@
 
 #include "MediaEditor.hpp"
 
-#include "CharsetEditor.hpp"
 #include "GraphicsWidgets.hpp"
+#include "PetsciiFont.hpp"
+#include "QtConversions.hpp"
 #include "TapeView.hpp"
+#include "UiStyle.hpp"
 
 #include <QAction>
-#include <QApplication>
-#include <QDrag>
-#include <QDragEnterEvent>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFontDatabase>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
-#include <QHelpEvent>
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
-#include <QMimeData>
-#include <QPainter>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTemporaryDir>
 #include <QToolButton>
-#include <QToolTip>
-#include <QUrl>
 #include <QVBoxLayout>
 
 namespace {
 
-constexpr int kZoom = 2;           // C64 pixels -> screen pixels in the listing
-constexpr int kCharPx = 8 * kZoom;
-const QColor kBlue(0x35, 0x28, 0x79);        // C64 blue (6)
-const QColor kLightBlue(0x6C, 0x5E, 0xB5);   // C64 light blue (14)
+// the room the sector map needs at most: a D81's tracks
+constexpr int kMaxSectors = 40;
+constexpr int kSmallestCell = 6;
 
-c64::Bytes toBytes(const QByteArray& b) { return c64::Bytes(b.begin(), b.end()); }
-QByteArray toQBytes(const c64::Bytes& b) {
-  return QByteArray(reinterpret_cast<const char*>(b.data()), static_cast<qsizetype>(b.size()));
-}
 c64::Bytes ascii(const std::string& s) { return c64::Bytes(s.begin(), s.end()); }
-
-bool readBytes(const QString& path, c64::Bytes& out) {
-  QFile f(path);
-  if (!f.open(QIODevice::ReadOnly)) return false;
-  out = toBytes(f.readAll());
-  return true;
-}
 
 // "PRG", "SEQ<", "*PRG" as the drive lists them
 c64::Bytes typeText(c64::CbmFileType t, bool locked, bool closed) {
@@ -66,307 +47,7 @@ c64::Bytes typeText(c64::CbmFileType t, bool locked, bool closed) {
 
 QString asciiOf(const c64::Bytes& b) { return QString::fromStdString(c64::petsciiNameToAscii(b)); }
 
-std::vector<std::vector<int>> noMap;
-
 }  // namespace
-
-// ====================================================================== PetsciiFont
-
-namespace {
-std::optional<c64::Bytes>& romOverride() {
-  static std::optional<c64::Bytes> rom;
-  return rom;
-}
-}  // namespace
-
-PetsciiFont::PetsciiFont() {
-  if (romOverride()) {
-    m_rom = *romOverride();
-    return;
-  }
-  const QString path = CharsetEditor::characterRomPath();
-  if (!path.isEmpty()) readBytes(path, m_rom);
-  if (m_rom.size() != 4096) m_rom.clear();
-}
-
-const PetsciiFont& PetsciiFont::instance() {
-  static std::unique_ptr<PetsciiFont> font;
-  static std::optional<c64::Bytes> loadedWith;
-  if (!font || loadedWith != romOverride()) {
-    font.reset(new PetsciiFont);
-    loadedWith = romOverride();
-  }
-  return *font;
-}
-
-void PetsciiFont::overrideRom(const c64::Bytes& rom) { romOverride() = rom; }
-
-std::uint8_t PetsciiFont::screenCode(std::uint8_t c) {
-  if (c < 0x20) return static_cast<std::uint8_t>((c + 0x40) | 0x80);   // control codes: reversed letters
-  if (c < 0x40) return c;
-  if (c < 0x60) return static_cast<std::uint8_t>(c - 0x40);
-  if (c < 0x80) return static_cast<std::uint8_t>(c - 0x20);
-  if (c < 0xA0) return static_cast<std::uint8_t>((c - 0x40) | 0x80);
-  if (c < 0xC0) return static_cast<std::uint8_t>(c - 0x40);
-  if (c < 0xFF) return static_cast<std::uint8_t>(c - 0x80);
-  return 0x5E;
-}
-
-QImage PetsciiFont::render(const c64::Bytes& petscii, QColor fg, QColor bg, bool reverse) const {
-  QImage img(static_cast<int>(petscii.size()) * 8, 8, QImage::Format_RGB32);
-  img.fill(bg);
-  if (!isValid()) return img;
-  for (std::size_t i = 0; i < petscii.size(); ++i) {
-    const int code = screenCode(petscii[i]) ^ (reverse ? 0x80 : 0);
-    for (int y = 0; y < 8; ++y) {
-      const std::uint8_t bits = m_rom[static_cast<std::size_t>(code * 8 + y)];
-      auto* line = reinterpret_cast<QRgb*>(img.scanLine(y));
-      for (int x = 0; x < 8; ++x)
-        if (bits & (0x80 >> x)) line[i * 8 + static_cast<std::size_t>(x)] = fg.rgb();
-    }
-  }
-  return img;
-}
-
-// ====================================================================== listing
-
-void PetsciiDelegate::paint(QPainter* p, const QStyleOptionViewItem& option, const QModelIndex& index) const {
-  const bool selected = option.state & QStyle::State_Selected;
-  const auto& font = PetsciiFont::instance();
-  const QByteArray raw = index.data(DirectoryList::kPetsciiRole).toByteArray();
-  p->save();
-  p->fillRect(option.rect, selected ? kLightBlue : kBlue);
-  if (font.isValid()) {
-    const QImage img = font.render(toBytes(raw), selected ? kBlue : kLightBlue, selected ? kLightBlue : kBlue);
-    const int y = option.rect.top() + (option.rect.height() - kCharPx) / 2;
-    p->drawImage(QRect(option.rect.left() + 4, y, img.width() * kZoom, kCharPx), img);
-  } else {   // no ROM: plain text
-    p->setPen(selected ? kBlue : kLightBlue);
-    QFont f = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    p->setFont(f);
-    p->drawText(option.rect.adjusted(4, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft, index.data().toString());
-  }
-  p->restore();
-}
-
-QSize PetsciiDelegate::sizeHint(const QStyleOptionViewItem&, const QModelIndex&) const { return {kCharPx, kCharPx + 4}; }
-
-DirectoryList::DirectoryList(QWidget* parent) : QTreeWidget(parent) {
-  setColumnCount(3);
-  setHeaderLabels({tr("Blocks"), tr("Name"), tr("Type")});
-  setRootIsDecorated(false);
-  setUniformRowHeights(true);
-  setSelectionMode(QAbstractItemView::ExtendedSelection);
-  setItemDelegate(new PetsciiDelegate(this));
-  setDragEnabled(true);
-  setAcceptDrops(true);
-  setDropIndicatorShown(false);
-  setDragDropMode(QAbstractItemView::DragDrop);
-  setDefaultDropAction(Qt::CopyAction);
-  // fixed columns and scroll bars: the layout never moves
-  header()->setSectionResizeMode(QHeaderView::Fixed);
-  header()->setStretchLastSection(false);
-  header()->setSectionsMovable(false);
-  setColumnWidth(0, 6 * kCharPx);
-  setColumnWidth(1, 19 * kCharPx);
-  setColumnWidth(2, 6 * kCharPx);
-  setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
-  setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-  QPalette pal = palette();
-  pal.setColor(QPalette::Base, kBlue);
-  pal.setColor(QPalette::Window, kBlue);
-  setPalette(pal);
-  setAutoFillBackground(true);
-  setMinimumWidth(31 * kCharPx + verticalScrollBar()->sizeHint().width() + 4);
-}
-
-void DirectoryList::startDrag(Qt::DropActions) {
-  if (!exportForDrag) return;
-  QList<int> rows;
-  for (auto* item : selectedItems()) rows << indexOfTopLevelItem(item);
-  std::sort(rows.begin(), rows.end());
-  const QStringList files = exportForDrag(rows);
-  if (files.isEmpty()) return;
-  auto* mime = new QMimeData;
-  QList<QUrl> urls;
-  for (const auto& f : files) urls << QUrl::fromLocalFile(f);
-  mime->setUrls(urls);
-  auto* drag = new QDrag(this);
-  drag->setMimeData(mime);
-  drag->exec(Qt::CopyAction);
-}
-
-namespace {
-QStringList localFiles(const QMimeData* mime) {
-  QStringList out;
-  if (!mime || !mime->hasUrls()) return out;
-  for (const auto& u : mime->urls())
-    if (u.isLocalFile() && QFileInfo(u.toLocalFile()).isFile()) out << u.toLocalFile();
-  return out;
-}
-}  // namespace
-
-void DirectoryList::dragEnterEvent(QDragEnterEvent* e) {
-  if (e->source() == this || localFiles(e->mimeData()).isEmpty()) {
-    e->ignore();
-    return;
-  }
-  e->setDropAction(Qt::CopyAction);
-  e->accept();
-}
-
-void DirectoryList::dragMoveEvent(QDragMoveEvent* e) {
-  if (e->source() == this || localFiles(e->mimeData()).isEmpty()) {
-    e->ignore();
-    return;
-  }
-  e->setDropAction(Qt::CopyAction);
-  e->accept();
-}
-
-void DirectoryList::dropEvent(QDropEvent* e) {
-  const QStringList files = localFiles(e->mimeData());
-  if (e->source() == this || files.isEmpty()) {
-    e->ignore();
-    return;
-  }
-  e->setDropAction(Qt::CopyAction);
-  e->accept();
-  emit filesDropped(files);
-}
-
-// ====================================================================== SectorMap
-
-SectorMap::SectorMap(QWidget* parent) : QWidget(parent) {
-  setMouseTracking(true);
-  setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-}
-
-void SectorMap::setMap(const std::vector<std::vector<int>>& map, int maxSectors) {
-  const bool resized = map.size() != m_map.size() || maxSectors != m_maxSectors;
-  m_map = map;
-  m_maxSectors = std::max(1, maxSectors);
-  m_cell = m_maxSectors > 21 ? 6 : 8;
-  if (resized) {
-    updateGeometry();
-    resize(sizeHint());   // it sits in a scroll area that does not resize it
-  }
-  update();
-}
-
-void SectorMap::setStatus(const std::vector<std::vector<c64::GcrStatus>>& status) {
-  m_status = status;
-  update();
-}
-
-void SectorMap::setHighlight(const QList<int>& entries) {
-  m_highlight = entries;
-  update();
-}
-
-QSize SectorMap::sizeHint() const {
-  const int labels = 22;   // track numbers
-  return {labels + m_maxSectors * m_cell + 1, static_cast<int>(std::max<std::size_t>(1, m_map.size())) * m_cell + 1};
-}
-
-QSize SectorMap::minimumSizeHint() const { return sizeHint(); }
-
-QPoint SectorMap::cellCenter(int track, int sector) const {
-  return {22 + sector * m_cell + m_cell / 2, (track - 1) * m_cell + m_cell / 2};
-}
-
-QColor SectorMap::colorFor(int use) const {
-  switch (use) {
-    case c64::sectoruse::Free:
-      return QColor(0x40, 0x40, 0x40);
-    case c64::sectoruse::System:
-      return QColor(0xEE, 0xDD, 0x55);
-    case c64::sectoruse::Orphan:
-      return QColor(0xDD, 0x88, 0x33);
-    case c64::sectoruse::Unallocated:
-      return QColor(0xFF, 0x30, 0x30);
-    case c64::sectoruse::CrossLinked:
-      return QColor(0xFF, 0x00, 0xFF);
-    default:
-      break;
-  }
-  static const QColor files[] = {QColor(0x55, 0xA0, 0xFF), QColor(0x66, 0xCC, 0x66), QColor(0x30, 0xC0, 0xC0),
-                                 QColor(0xA0, 0x80, 0xFF), QColor(0x80, 0xB0, 0x40), QColor(0x50, 0x80, 0xC0)};
-  QColor c = files[use % 6];
-  return m_highlight.isEmpty() || m_highlight.contains(use) ? c : c.darker(220);
-}
-
-QString SectorMap::describe(int track, int sector) const {
-  if (track < 1 || track > static_cast<int>(m_map.size())) return {};
-  const auto& row = m_map[static_cast<std::size_t>(track - 1)];
-  if (sector < 0 || sector >= static_cast<int>(row.size())) return {};
-  const int use = row[static_cast<std::size_t>(sector)];
-  QString what;
-  switch (use) {
-    case c64::sectoruse::Free:
-      what = tr("free");
-      break;
-    case c64::sectoruse::System:
-      what = tr("header, BAM or directory");
-      break;
-    case c64::sectoruse::Orphan:
-      what = tr("allocated, but used by no file");
-      break;
-    case c64::sectoruse::Unallocated:
-      what = tr("used, but free in the BAM");
-      break;
-    case c64::sectoruse::CrossLinked:
-      what = tr("used by more than one file");
-      break;
-    default:
-      what = use < m_names.size() ? QString("\"%1\"").arg(m_names[use]) : tr("file %1").arg(use);
-      break;
-  }
-  QString text = tr("Track %1, sector %2: %3").arg(track).arg(sector).arg(what);
-  if (track <= static_cast<int>(m_status.size()) &&
-      sector < static_cast<int>(m_status[static_cast<std::size_t>(track - 1)].size())) {
-    const auto st = m_status[static_cast<std::size_t>(track - 1)][static_cast<std::size_t>(sector)];
-    text += st == c64::GcrStatus::Ok ? tr(" (GCR ok)") : tr(" - GCR: %1").arg(QString::fromLatin1(c64::toString(st)));
-  }
-  return text;
-}
-
-void SectorMap::paintEvent(QPaintEvent*) {
-  QPainter p(this);
-  p.fillRect(rect(), palette().window());
-  QFont f = font();
-  f.setPixelSize(std::max(6, m_cell));
-  p.setFont(f);
-  for (std::size_t t = 0; t < m_map.size(); ++t) {
-    const int y = static_cast<int>(t) * m_cell;
-    if ((t + 1) % 5 == 0 || t == 0) {
-      p.setPen(palette().color(QPalette::WindowText));
-      p.drawText(QRect(0, y - 2, 20, m_cell + 4), Qt::AlignRight | Qt::AlignVCenter, QString::number(t + 1));
-    }
-    for (std::size_t s = 0; s < m_map[t].size(); ++s) {
-      const QRect cell(22 + static_cast<int>(s) * m_cell, y, m_cell - 1, m_cell - 1);
-      p.fillRect(cell, colorFor(m_map[t][s]));
-      if (t < m_status.size() && s < m_status[t].size() && m_status[t][s] != c64::GcrStatus::Ok) {
-        p.fillRect(cell, errorColor());   // the sector could not be read from the GCR
-        p.setPen(Qt::white);
-        p.drawLine(cell.topLeft(), cell.bottomRight());
-        p.drawLine(cell.topRight(), cell.bottomLeft());
-      }
-    }
-  }
-}
-
-bool SectorMap::event(QEvent* e) {
-  if (e->type() == QEvent::ToolTip) {
-    auto* he = static_cast<QHelpEvent*>(e);
-    const int s = (he->pos().x() - 22) / m_cell, t = he->pos().y() / m_cell + 1;
-    const QString text = he->pos().x() >= 22 ? describe(t, s) : QString();
-    if (text.isEmpty()) QToolTip::hideText();
-    else QToolTip::showText(he->globalPos(), text, this);
-    return true;
-  }
-  return QWidget::event(e);
-}
 
 // ====================================================================== MediaEditor
 
@@ -379,121 +60,138 @@ struct MediaSnapshot : DocumentEditor::Snapshot {
 
 MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
   auto* root = new QVBoxLayout(this);
-
-  auto* tools = new gfx::ToolRow(this);
-  tools->setObjectName("MediaToolRow");
-  auto add = [&](const char* name, const QString& text, const QString& tip, QKeySequence key = {}) {
-    QAction* a = tools->addAction(text);
-    a->setObjectName(name);
-    a->setToolTip(tip);
-    if (!key.isEmpty()) {
-      a->setShortcut(key);
-      a->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-      addAction(a);
-    }
-    return a;
-  };
-  connect(add("actionAddFiles", tr("Add Files…"), tr("Copy files from your Mac onto the image (or drag them in)")),
-          &QAction::triggered, this, [this] { addFiles(chooseFilesToAdd()); });
-  connect(add("actionExtract", tr("Extract…"), tr("Copy the selected files to a folder (or drag them to Finder)")),
-          &QAction::triggered, this, [this] {
-            const ExportChoice choice = chooseExtractDirectory();
-            if (!choice.path.isEmpty()) includeExported(choice, extractTo(choice.path));
-          });
-  connect(add("actionDelete", tr("Delete"), tr("Scratch the selected files"), QKeySequence::Delete), &QAction::triggered, this,
-          [this] { deleteSelected(); });
-  connect(add("actionRename", tr("Rename…"), tr("Rename the selected file")), &QAction::triggered, this, [this] {
-    const auto sel = selectedRows();
-    if (sel.size() != 1) return;
-    const QString name = askNewName(entryName(sel[0]));
-    if (!name.isEmpty()) renameSelected(name);
-  });
-  connect(add("actionEditBytes", tr("Edit Bytes…"),
-              tr("Open the selected file in the byte editor; saving there writes it back here")),
-          &QAction::triggered, this, [this] {
-            const auto sel = selectedRows();
-            if (sel.size() == 1) emit editBytesRequested(sel[0]);
-          });
-  tools->addSeparator();
-  connect(add("actionMoveUp", tr("Move Up"), tr("Move the selected file up in the directory")), &QAction::triggered, this,
-          [this] { moveSelected(true); });
-  connect(add("actionMoveDown", tr("Move Down"), tr("Move the selected file down in the directory")), &QAction::triggered, this,
-          [this] { moveSelected(false); });
-  auto* typeButton = new QToolButton;
-  typeButton->setObjectName("buttonFileType");
-  typeButton->setText(tr("Type ▾"));
-  typeButton->setToolTip(tr("File type, locked and closed flags of the selected files"));
-  typeButton->setAutoRaise(true);
-  tools->addWidget(typeButton);
-  connect(typeButton, &QToolButton::clicked, this, &MediaEditor::showTypeMenu);
-  connect(add("actionValidate", tr("Validate…"), tr("Check every file against the BAM, and repair it")), &QAction::triggered,
-          this, [this] {
-            const QStringList problems = validateDisk(false);
-            if (problems.isEmpty()) {
-              emit message(tr("%1: no problems found").arg(QFileInfo(filePath()).fileName()));
-              return;
-            }
-            if (askRepair(problems.join('\n'))) validateDisk(true);
-          });
-  connect(add("actionNewRel", tr("New REL File…"),
-              tr("Make a relative file: records of a fixed length the C64 can read and write in any order")),
-          &QAction::triggered, this, [this] {
-            if (auto spec = askNewRel()) {
-              QString error;
-              if (!createRelFile(*spec, &error)) emit message(error);
-            }
-          });
-  connect(add("actionRecords", tr("Records…"), tr("Show and edit the records of the selected REL file")), &QAction::triggered,
-          this, [this] {
-            const auto sel = selectedRows();
-            if (sel.size() != 1 || !entryRecordLength(sel[0])) return;
-            const auto data = readRow(sel[0]);
-            if (!data) return;
-            if (auto records = editRecords(entryName(sel[0]), entryRecordLength(sel[0]), *data)) {
-              QString error;
-              if (*records != *data && !setRelRecords(sel[0], *records, &error)) emit message(error);
-            }
-          });
-  tools->addSeparator();
-  connect(add("actionRunFile", tr("Run File"), tr("Start VICE and load the selected file from this disk")), &QAction::triggered,
-          this, [this] { runSelected(false); });
-  connect(add("actionRunDisk", tr("Run Disk"), tr("Start VICE and autostart this disk (its first file)")), &QAction::triggered,
-          this, [this] { runSelected(true); });
-  connect(add("actionRunOnUltimate", tr("Run on Ultimate"),
-              tr("Run the selected program, or mount this disk and run its first program, on the Ultimate "
-                 "(Preferences > Ultimate)")),
-          &QAction::triggered, this, [this] { runSelectedOnUltimate(); });
-  tools->addSeparator();
-  connect(add("actionConvert", tr("Save as Tape…"), tr("Write the files of this image to a tape image (.tap)")),
-          &QAction::triggered, this, [this] {
-            const QString suggested = QFileInfo(filePath()).absolutePath() + "/" + QFileInfo(filePath()).completeBaseName() +
-                                      (m_isTap ? ".t64" : ".tap");
-            const QString path = chooseConvertPath(suggested);
-            if (path.isEmpty()) return;
-            QString error;
-            if (!convertTo(path, &error)) emit message(error);
-          });
-  connect(add("actionSaveDisk", tr("Save as D64…"), tr("Write this disk as a D64 image")), &QAction::triggered, this, [this] {
-    const QString suggested =
-        QFileInfo(filePath()).absolutePath() + "/" + QFileInfo(filePath()).completeBaseName() + (m_isG64 ? ".d64" : ".g64");
-    const QString path = chooseConvertPath(suggested);
-    if (path.isEmpty()) return;
-    QString error;
-    if (!convertTo(path, &error) && !error.isEmpty()) emit message(error);
-  });
-  root->addWidget(tools);
-
+  createActions();
+  root->addWidget(m_tools);
   auto* body = new QHBoxLayout;
   root->addLayout(body, 1);
 
-  // left: the directory as the C64 lists it
+  auto* directory = createDirectory();
+  body->addWidget(directory, 1);
+  auto* right = new QVBoxLayout;
+  right->addWidget(createDiskBox());
+  right->addWidget(createSectorBox(), 1);
+  right->addWidget(createTapeBox(), 1);
+  directory->layout()->addWidget(createG64Box());   // under the directory: the sector map keeps its room
+  body->addLayout(right);
+
+  connectDirectory();
+  createDialogs();
+  updateActions();
+}
+
+MediaEditor::~MediaEditor() = default;
+
+// ---------------------------------------------------------------------- the actions
+
+QAction* MediaEditor::addAction(const char* name, const QString& text, const QString& tip, void (MediaEditor::*command)(),
+                                const QKeySequence& key) {
+  QAction* a = gfx::addTool(m_tools, name, text, tip);
+  if (!key.isEmpty()) {
+    a->setShortcut(key);
+    a->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    QWidget::addAction(a);
+  }
+  connect(a, &QAction::triggered, this, command);
+  return a;
+}
+
+void MediaEditor::createActions() {
+  using M = MediaEditor;
+  m_tools = new gfx::ToolRow(this);
+  m_tools->setObjectName("MediaToolRow");
+  addAction("actionAddFiles", tr("Add Files…"), tr("Copy files from your Mac onto the image (or drag them in)"), &M::onAddFiles);
+  addAction("actionExtract", tr("Extract…"), tr("Copy the selected files to a folder (or drag them to Finder)"), &M::onExtract);
+  addAction("actionDelete", tr("Delete"), tr("Scratch the selected files"), &M::onDelete, QKeySequence::Delete);
+  addAction("actionRename", tr("Rename…"), tr("Rename the selected file"), &M::onRename);
+  addAction("actionEditBytes", tr("Edit Bytes…"),
+            tr("Open the selected file in the byte editor; saving there writes it back here"), &M::onEditBytes);
+  m_tools->addSeparator();
+  addAction("actionMoveUp", tr("Move Up"), tr("Move the selected file up in the directory"), &M::onMoveUp);
+  addAction("actionMoveDown", tr("Move Down"), tr("Move the selected file down in the directory"), &M::onMoveDown);
+  auto* typeButton =
+      gfx::menuButton("buttonFileType", tr("Type ▾"), tr("File type, locked and closed flags of the selected files"));
+  m_tools->addWidget(typeButton);
+  connect(typeButton, &QToolButton::clicked, this, &MediaEditor::showTypeMenu);
+  addAction("actionValidate", tr("Validate…"), tr("Check every file against the BAM, and repair it"), &M::onValidate);
+  addAction("actionNewRel", tr("New REL File…"),
+            tr("Make a relative file: records of a fixed length the C64 can read and write in any order"), &M::onNewRel);
+  addAction("actionRecords", tr("Records…"), tr("Show and edit the records of the selected REL file"), &M::onRecords);
+  m_tools->addSeparator();
+  addAction("actionRunFile", tr("Run File"), tr("Start VICE and load the selected file from this disk"), &M::onRunFile);
+  addAction("actionRunDisk", tr("Run Disk"), tr("Start VICE and autostart this disk (its first file)"), &M::onRunDisk);
+  addAction("actionRunOnUltimate", tr("Run on Ultimate"),
+            tr("Run the selected program, or mount this disk and run its first program, on the Ultimate "
+               "(Preferences > Ultimate)"),
+            &M::runSelectedOnUltimate);
+  m_tools->addSeparator();
+  addAction("actionConvert", tr("Save as Tape…"), tr("Write the files of this image to a tape image (.tap)"), &M::onConvert);
+  addAction("actionSaveDisk", tr("Save as D64…"), tr("Write this disk as a D64 image"), &M::onSaveDisk);
+}
+
+void MediaEditor::onExtract() {
+  const ExportChoice choice = chooseExtractDirectory();
+  if (!choice.path.isEmpty()) includeExported(choice, extractTo(choice.path));
+}
+
+void MediaEditor::onRename() {
+  const auto sel = selectedRows();
+  if (sel.size() != 1) return;
+  const QString name = askNewName(entryName(sel[0]));
+  if (!name.isEmpty()) renameSelected(name);
+}
+
+void MediaEditor::onEditBytes() {
+  const auto sel = selectedRows();
+  if (sel.size() == 1) emit editBytesRequested(sel[0]);
+}
+
+void MediaEditor::onValidate() {
+  const QStringList problems = validateDisk(false);
+  if (problems.isEmpty()) {
+    emit message(tr("%1: no problems found").arg(QFileInfo(filePath()).fileName()));
+    return;
+  }
+  if (askRepair(problems.join('\n'))) validateDisk(true);
+}
+
+void MediaEditor::onNewRel() {
+  const auto spec = askNewRel();
+  if (!spec) return;
+  QString error;
+  if (!createRelFile(*spec, &error)) emit message(error);
+}
+
+void MediaEditor::onRecords() {
+  const auto sel = selectedRows();
+  if (sel.size() != 1 || !entryRecordLength(sel[0])) return;
+  const auto data = readRow(sel[0]);
+  if (!data) return;
+  const auto records = editRecords(entryName(sel[0]), entryRecordLength(sel[0]), *data);
+  if (!records) return;
+  QString error;
+  if (*records != *data && !setRelRecords(sel[0], *records, &error)) emit message(error);
+}
+
+// Save as Tape / T64 / D64 / G64: asks for the file, next to this one.
+void MediaEditor::convertAndReport(const QString& extension) {
+  const QFileInfo image(filePath());
+  const QString path = chooseConvertPath(image.absolutePath() + "/" + image.completeBaseName() + extension);
+  if (path.isEmpty()) return;
+  QString error;
+  if (!convertTo(path, &error) && !error.isEmpty()) emit message(error);
+}
+
+// ---------------------------------------------------------------------- the panels
+
+// Left: the directory as the C64 lists it.
+QWidget* MediaEditor::createDirectory() {
   auto* listBox = new QWidget;
   listBox->setObjectName("DirectoryBox");
   auto* left = new QVBoxLayout(listBox);
   left->setContentsMargins(0, 0, 0, 0);
   left->setSpacing(0);
   QPalette blue = palette();
-  blue.setColor(QPalette::Window, kBlue);
+  blue.setColor(QPalette::Window, c64listing::kBackground);
   m_header = new QLabel;
   m_header->setObjectName("DiskHeader");
   m_footer = new QLabel;
@@ -501,7 +199,7 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
   for (QLabel* l : {m_header, m_footer}) {
     l->setAutoFillBackground(true);
     l->setPalette(blue);
-    l->setFixedHeight(kCharPx + 8);
+    l->setFixedHeight(DirectoryList::kCharSize + 8);
     l->setContentsMargins(4, 0, 0, 0);
   }
   m_list = new DirectoryList;
@@ -509,13 +207,12 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
   left->addWidget(m_header);
   left->addWidget(m_list, 1);
   left->addWidget(m_footer);
-  body->addWidget(listBox, 1);
+  return listBox;
+}
 
-  // right: disk name / ID, format, sector map
-  auto* right = new QVBoxLayout;
-  auto* diskBox = new QGroupBox(tr("Disk"));
-  m_diskBox = diskBox;
-  auto* form = new QFormLayout(diskBox);
+QGroupBox* MediaEditor::createDiskBox() {
+  m_diskBox = new QGroupBox(tr("Disk"));
+  auto* form = new QFormLayout(m_diskBox);
   m_name = new QLineEdit;
   m_name->setObjectName("editDiskName");
   m_name->setMaxLength(16);
@@ -530,8 +227,10 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
   form->addRow(tr("Format:"), m_format);
   connect(m_name, &QLineEdit::editingFinished, this, [this] { setDiskName(m_name->text()); });
   connect(m_id, &QLineEdit::editingFinished, this, [this] { setDiskId(m_id->text()); });
-  right->addWidget(diskBox);
+  return m_diskBox;
+}
 
+QGroupBox* MediaEditor::createSectorBox() {
   m_mapBox = new QGroupBox(tr("Sectors"));
   auto* mapLayout = new QVBoxLayout(m_mapBox);
   m_map = new SectorMap;
@@ -542,7 +241,8 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
   scroll->setFrameShape(QFrame::NoFrame);
   scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
   scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-  scroll->setFixedWidth(22 + 40 * 6 + 1 + scroll->verticalScrollBar()->sizeHint().width() + 4);
+  scroll->setFixedWidth(SectorMap::kLabelWidth + kMaxSectors * kSmallestCell + 1 +
+                        scroll->verticalScrollBar()->sizeHint().width() + 4);
   mapLayout->addWidget(scroll, 1);
   m_legend = new QLabel;
   m_legend->setObjectName("labelLegend");
@@ -559,9 +259,11 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
                                        .arg(SectorMap::errorColor().name(), tr("can't be read from the GCR")));
   m_legend->setText(m_legend->property("baseText").toString());
   mapLayout->addWidget(m_legend);
-  right->addWidget(m_mapBox, 1);
+  return m_mapBox;
+}
 
-  // TAP images: timeline and pulse histogram, and the list of blocks
+// TAP images: timeline and pulse histogram, and the list of blocks.
+QGroupBox* MediaEditor::createTapeBox() {
   m_tapeBox = new QGroupBox(tr("Recording"));
   m_tapeBox->setObjectName("TapeBox");
   auto* tapeLayout = new QVBoxLayout(m_tapeBox);
@@ -593,7 +295,6 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
   m_blocks->setColumnWidth(0, 46);
   m_blocks->setFixedWidth(m_tapeMap->sizeHint().width());
   tapeLayout->addWidget(m_blocks, 1);
-  right->addWidget(m_tapeBox, 1);
   connect(m_blocks, &QTreeWidget::itemSelectionChanged, this, [this] {
     QList<int> blocks;
     for (auto* item : m_blocks->selectedItems()) blocks << item->data(0, Qt::UserRole).toInt();
@@ -605,7 +306,11 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
       m_blocks->scrollToItem(item);
     }
   });
-  // G64 images: the tracks as recorded
+  return m_tapeBox;
+}
+
+// G64 images: the tracks as recorded.
+QGroupBox* MediaEditor::createG64Box() {
   m_g64Box = new QGroupBox(tr("GCR Tracks"));
   m_g64Box->setObjectName("G64Box");
   auto* g64Layout = new QVBoxLayout(m_g64Box);
@@ -624,9 +329,10 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
   m_tracks->setColumnWidth(4, 200);
   m_tracks->setToolTip(tr("Speed zone 3 (tracks 1-17) holds 21 sectors, 2 (18-24) 19, 1 (25-30) 18, 0 (31-) 17"));
   g64Layout->addWidget(m_tracks);
-  left->addWidget(m_g64Box);   // under the directory: the sector map keeps its room
-  body->addLayout(right);
+  return m_g64Box;
+}
 
+void MediaEditor::connectDirectory() {
   connect(m_list, &QTreeWidget::itemSelectionChanged, this, [this] {
     m_map->setHighlight(selectedRows());
     if (m_isTap) {
@@ -649,7 +355,10 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
     selectRows(keep);
     return files;
   };
+}
 
+// The dialogs the actions ask with (tests replace them).
+void MediaEditor::createDialogs() {
   chooseFilesToAdd = [this] {
     return QFileDialog::getOpenFileNames(this, tr("Add Files to %1").arg(QFileInfo(filePath()).fileName()),
                                          QFileInfo(filePath()).absolutePath(),
@@ -703,17 +412,14 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
                                      .arg(report),
                                  QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
   };
-  updateActions();
 }
-
-MediaEditor::~MediaEditor() = default;
 
 QAction* MediaEditor::action(const char* name) const { return findChild<QAction*>(name); }
 
 bool MediaEditor::loadFile(const QString& path, QString* error) {
   c64::Bytes bytes;
   const QString suffix = QFileInfo(path).suffix().toLower();
-  if (!readBytes(path, bytes)) {
+  if (!readFileBytes(path, bytes)) {
     if (error) *error = tr("Could not read %1").arg(path);
     return false;
   }
@@ -859,7 +565,7 @@ void MediaEditor::refreshTape() {
     item->setToolTip(1, tr("%1 at byte %2 of the file, %n pulse(s)", nullptr, static_cast<int>(b.pulseCount))
                             .arg(QString::fromStdString(b.describe()))
                             .arg(b.fileOffset));
-    if (!b.ok()) item->setForeground(1, QColor(0xe0, 0x3a, 0x3a));
+    if (!b.ok()) item->setForeground(1, uistyle::damagedColor());
   }
   // files with problems are red in the directory
   for (int r = 0; r < m_list->topLevelItemCount() && r < static_cast<int>(t.files.size()); ++r) {
@@ -869,7 +575,7 @@ void MediaEditor::refreshTape() {
     for (const auto& pr : f.problems) problems << QString::fromStdString(pr);
     for (int c = 0; c < 3; ++c) {
       m_list->topLevelItem(r)->setToolTip(c, problems.join('\n'));
-      m_list->topLevelItem(r)->setForeground(c, QColor(0xe0, 0x3a, 0x3a));
+      m_list->topLevelItem(r)->setForeground(c, uistyle::damagedColor());
     }
   }
   QStringList status;
@@ -909,7 +615,7 @@ bool MediaEditor::convertTo(const QString& path, QString* error) {
     } else {
       out = c64::encodeG64(*m_disk)->serialize();
     }
-    if (!writeFileBytes(path, toQBytes(out), error)) return false;
+    if (!writeFileBytes(path, toQByteArray(out), error)) return false;
     emit message(tr("Wrote %1").arg(path));
     return true;
   }
@@ -927,7 +633,7 @@ bool MediaEditor::convertTo(const QString& path, QString* error) {
     else files = tapeFiles();
     out = c64::encodeTape(files).serialize();
   }
-  if (!writeFileBytes(path, toQBytes(out), error)) return false;
+  if (!writeFileBytes(path, toQByteArray(out), error)) return false;
   emit message(tr("Wrote %1").arg(path));
   return true;
 }
@@ -1109,9 +815,9 @@ void MediaEditor::refreshAll() {
     auto* item = new QTreeWidgetItem(m_list, {QString::fromStdString(blocks), "\"" + asciiOf(r.name) + "\"",
                                               QString::fromLatin1(reinterpret_cast<const char*>(type.data()),
                                                                   static_cast<qsizetype>(type.size()))});
-    item->setData(0, DirectoryList::kPetsciiRole, toQBytes(ascii(blocks)));
-    item->setData(1, DirectoryList::kPetsciiRole, toQBytes(quoted));
-    item->setData(2, DirectoryList::kPetsciiRole, toQBytes(type));
+    item->setData(0, DirectoryList::kPetsciiRole, toQByteArray(ascii(blocks)));
+    item->setData(1, DirectoryList::kPetsciiRole, toQByteArray(quoted));
+    item->setData(2, DirectoryList::kPetsciiRole, toQByteArray(type));
     names << asciiOf(r.name);
   }
   for (int r : keep)
@@ -1150,12 +856,12 @@ void MediaEditor::refreshAll() {
     label->setAccessibleName(text);
     label->setToolTip(text);
     if (font.isValid()) {
-      const QImage img = font.render(line, kLightBlue, kBlue, reverse);
-      label->setPixmap(QPixmap::fromImage(img.scaled(img.width() * kZoom, kCharPx)));
+      const QImage img = font.render(line, c64listing::kText, c64listing::kBackground, reverse);
+      label->setPixmap(QPixmap::fromImage(img.scaled(img.width() * DirectoryList::kZoom, DirectoryList::kCharSize)));
     } else {
       label->setText(text);
       QPalette p = label->palette();
-      p.setColor(QPalette::WindowText, kLightBlue);
+      p.setColor(QPalette::WindowText, c64listing::kText);
       label->setPalette(p);
     }
   };
@@ -1181,7 +887,7 @@ void MediaEditor::refreshAll() {
     m_name->setMaxLength(24);
     m_id->clear();
     m_format->setText(tr("T64 tape, %n file(s)", nullptr, static_cast<int>(all.size())));
-    m_map->setMap(noMap, 21);
+    m_map->setMap({}, 21);
   }
   m_id->setEnabled(m_disk.has_value());
   m_name->setEnabled(!m_isTap);   // a TAP file has no tape name
@@ -1298,7 +1004,7 @@ int MediaEditor::addFiles(const QStringList& paths) {
   // a file that fails leaves the image as it was (writeFile rolls back)
   for (const QString& path : paths) {
     c64::Bytes contents;
-    if (!readBytes(path, contents)) {
+    if (!readFileBytes(path, contents)) {
       problems << tr("Could not read %1").arg(path);
       continue;
     }
@@ -1352,7 +1058,7 @@ QStringList MediaEditor::extractTo(const QString& directory) {
     for (int n = 2; QFileInfo::exists(path); ++n)   // never overwrite
       path = QDir(directory).filePath(QFileInfo(name).completeBaseName() + QString(" (%1).").arg(n) + QFileInfo(name).suffix());
     QString error;
-    if (!writeFileBytes(path, toQBytes(*contents), &error)) {
+    if (!writeFileBytes(path, toQByteArray(*contents), &error)) {
       emit message(error);
       continue;
     }
@@ -1544,7 +1250,7 @@ void MediaEditor::runSelected(bool wholeDisk) {
             QFileInfo(hostFileName(entryPetsciiName(sel[0]), c64::CbmFileType::PRG)).completeBaseName() + ".tap");
         QString error;
         if (!m_runDir->isValid() ||
-            !writeFileBytes(temp, toQBytes(c64::encodeTape({files[static_cast<std::size_t>(sel[0])]}).serialize()), &error)) {
+            !writeFileBytes(temp, toQByteArray(c64::encodeTape({files[static_cast<std::size_t>(sel[0])]}).serialize()), &error)) {
           emit message(error.isEmpty() ? tr("Could not write a temporary tape") : error);
           return;
         }

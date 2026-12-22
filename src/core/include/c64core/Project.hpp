@@ -264,7 +264,5 @@ struct Project {
 // New-project helpers (Kick Assembler is this app's assembler).
 Project createKickAssProject(const std::string& name, const std::string& mainFile);
 ProjectElement makeAsmElement(const std::string& relativeFile, const std::vector<std::string>& configNames);
-std::string kickAssStarterSource(const std::string& title);
-std::string kickAssEmptySource(const std::string& fileName);
 
 }  // namespace c64

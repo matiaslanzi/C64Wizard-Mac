@@ -1,0 +1,100 @@
+{
+  "format": "c64wizard-color-scheme",
+  "version": 1,
+  "name": "C64",
+  "appearance": "dark",
+  "font": "C64 (ROM)",
+  "colors": {
+    "background": "#352879",
+    "text": {
+      "color": "#b4acf6",
+      "bold": false,
+      "italic": false
+    },
+    "currentLine": "#3f3388",
+    "selection": "#6c5eb5",
+    "selectionText": {
+      "color": "#ffffff",
+      "bold": false,
+      "italic": false
+    },
+    "lineNumber": {
+      "color": "#9a92d8",
+      "bold": false,
+      "italic": false
+    },
+    "currentLineNumber": {
+      "color": "#ffffff",
+      "bold": false,
+      "italic": false
+    },
+    "gutter": "#2c216a",
+    "breakpoint": "#ff7070",
+    "debuggerLine": "#4a4210",
+    "debuggerMarker": "#b8c76f",
+    "errorLine": "#6a2a40",
+    "errorMarker": "#ff7070",
+    "searchHit": "#1f1650",
+    "searchMarker": "#b8c76f",
+    "mnemonic": {
+      "color": "#ffffff",
+      "bold": true,
+      "italic": false
+    },
+    "illegal": {
+      "color": "#ff9a8a",
+      "bold": true,
+      "italic": false
+    },
+    "directive": {
+      "color": "#9ad284",
+      "bold": false,
+      "italic": false
+    },
+    "preprocessor": {
+      "color": "#70d0e0",
+      "bold": false,
+      "italic": false
+    },
+    "function": {
+      "color": "#70d0e0",
+      "bold": false,
+      "italic": false
+    },
+    "number": {
+      "color": "#b8c76f",
+      "bold": false,
+      "italic": false
+    },
+    "string": {
+      "color": "#9ad284",
+      "bold": false,
+      "italic": false
+    },
+    "comment": {
+      "color": "#c0c0d8",
+      "bold": false,
+      "italic": false
+    },
+    "label": {
+      "color": "#70d0e0",
+      "bold": true,
+      "italic": false
+    },
+    "basicKeyword": {
+      "color": "#ffffff",
+      "bold": true,
+      "italic": false
+    },
+    "basicLineNumber": {
+      "color": "#b4acf6",
+      "bold": true,
+      "italic": false
+    },
+    "controlCode": {
+      "color": "#b8c76f",
+      "bold": true,
+      "italic": false
+    }
+  }
+}

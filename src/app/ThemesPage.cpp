@@ -68,6 +68,21 @@ ThemesPage::ThemesPage(QWidget* parent) : QWidget(parent) {
   m_oldSize = tm.fontSize();
   m_oldAppearance = tm.appearanceMode();
 
+  createDialogs();
+  auto* top = createAppearanceRows();
+  auto* columns = new QHBoxLayout;
+  columns->addLayout(createSchemeColumn(), 2);
+  columns->addLayout(createColorColumn(), 3);
+  columns->addLayout(createPreviewColumn(), 5);
+  auto* layout = new QVBoxLayout(this);
+  layout->addLayout(top);
+  layout->addLayout(columns, 1);
+  connectControls();
+  reload(m_oldKey);
+}
+
+// The dialogs the buttons ask with (tests replace them).
+void ThemesPage::createDialogs() {
   askName = [this](const QString& title, const QString& label, const QString& value) {
     bool ok = false;
     const QString n = QInputDialog::getText(this, title, label, QLineEdit::Normal, value, &ok);
@@ -84,8 +99,15 @@ ThemesPage::ThemesPage(QWidget* parent) : QWidget(parent) {
   askColor = [this](const QColor& initial) { return QColorDialog::getColor(initial, this, tr("Choose Color")); };
   askYesNo = [this](const QString& q) { return QMessageBox::question(this, tr("Color Schemes"), q) == QMessageBox::Yes; };
   showError = [this](const QString& m) { QMessageBox::warning(this, tr("Color Schemes"), m); };
+}
 
-  // ---- appearance and font
+QPushButton* ThemesPage::createButton(const char* name, const QString& text) {
+  auto* b = new QPushButton(text, this);
+  b->setObjectName(name);
+  return b;
+}
+
+QFormLayout* ThemesPage::createAppearanceRows() {
   auto* top = new QFormLayout;
   m_appearance = new QComboBox(this);
   m_appearance->setObjectName("comboAppearance");
@@ -118,21 +140,18 @@ ThemesPage::ThemesPage(QWidget* parent) : QWidget(parent) {
   fontRow->addWidget(m_font, 1);
   fontRow->addWidget(m_fontSize);
   top->addRow(tr("Editor font:"), fontRow);
+  return top;
+}
 
-  // ---- scheme list and buttons
+QLayout* ThemesPage::createSchemeColumn() {
   m_list = new QListWidget(this);
   m_list->setObjectName("listSchemes");
   m_list->setMinimumWidth(200);
-  auto button = [this](const char* name, const QString& text) {
-    auto* b = new QPushButton(text, this);
-    b->setObjectName(name);
-    return b;
-  };
-  m_duplicate = button("buttonDuplicateScheme", tr("Duplicate"));
-  m_rename = button("buttonRenameScheme", tr("Rename…"));
-  m_delete = button("buttonDeleteScheme", tr("Delete"));
-  m_import = button("buttonImportScheme", tr("Import…"));
-  m_export = button("buttonExportScheme", tr("Export…"));
+  m_duplicate = createButton("buttonDuplicateScheme", tr("Duplicate"));
+  m_rename = createButton("buttonRenameScheme", tr("Rename…"));
+  m_delete = createButton("buttonDeleteScheme", tr("Delete"));
+  m_import = createButton("buttonImportScheme", tr("Import…"));
+  m_export = createButton("buttonExportScheme", tr("Export…"));
   auto* buttons = new QGridLayout;
   buttons->addWidget(m_duplicate, 0, 0);
   buttons->addWidget(m_rename, 0, 1);
@@ -143,14 +162,16 @@ ThemesPage::ThemesPage(QWidget* parent) : QWidget(parent) {
   left->addWidget(new QLabel(tr("Color scheme:"), this));
   left->addWidget(m_list, 1);
   left->addLayout(buttons);
+  return left;
+}
 
-  // ---- color editor
+QLayout* ThemesPage::createColorColumn() {
   m_roles = new QTreeWidget(this);
   m_roles->setObjectName("listColorRoles");
   m_roles->setHeaderHidden(true);
   m_roles->setRootIsDecorated(true);
   m_roles->setMinimumWidth(240);
-  m_color = button("buttonPickColor", tr("Color…"));
+  m_color = createButton("buttonPickColor", tr("Color…"));
   m_bold = new QCheckBox(tr("Bold"), this);
   m_bold->setObjectName("checkRoleBold");
   m_italic = new QCheckBox(tr("Italic"), this);
@@ -171,8 +192,11 @@ ThemesPage::ThemesPage(QWidget* parent) : QWidget(parent) {
   middle->addWidget(m_roles, 1);
   middle->addLayout(styleRow);
   middle->addWidget(m_hint);
+  return middle;
+}
 
-  // ---- preview: the real editor, with a breakpoint, the debugger's line, an error and a search hit
+// The real editor, with a breakpoint, the debugger's line, an error and a search hit.
+QLayout* ThemesPage::createPreviewColumn() {
   m_asm = new CodeEditor(this);
   m_asm->setObjectName("previewAsm");
   m_asm->setSourceText(kSampleAsm, false);
@@ -194,15 +218,10 @@ ThemesPage::ThemesPage(QWidget* parent) : QWidget(parent) {
   preview->addWidget(m_asm, 3);
   preview->addWidget(m_basic, 1);
   preview->addWidget(m_contrast);
+  return preview;
+}
 
-  auto* columns = new QHBoxLayout;
-  columns->addLayout(left, 2);
-  columns->addLayout(middle, 3);
-  columns->addLayout(preview, 5);
-  auto* layout = new QVBoxLayout(this);
-  layout->addLayout(top);
-  layout->addLayout(columns, 1);
-
+void ThemesPage::connectControls() {
   connect(m_appearance, &QComboBox::currentIndexChanged, this, [this] {
     if (m_loading) return;
     ThemeManager::instance().setAppearanceMode(ThemeManager::AppearanceMode(m_appearance->currentData().toInt()));
@@ -230,8 +249,6 @@ ThemesPage::ThemesPage(QWidget* parent) : QWidget(parent) {
   connect(m_italic, &QCheckBox::toggled, this, [this](bool on) {
     if (!m_loading) editRole([on](Style& s) { s.italic = on; });
   });
-
-  reload(m_oldKey);
 }
 
 void ThemesPage::reload(const QString& select) {

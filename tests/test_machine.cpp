@@ -1,12 +1,22 @@
 // Machines: BASIC start addresses, CPUs, petcat versions, emulator command lines, starters.
 #include "c64core/Machine.hpp"
 #include "c64core/ProjectFile.hpp"
+#include "c64core/Templates.hpp"
 #include "c64core/Toolchain.hpp"
 
 #include <gtest/gtest.h>
 
 using namespace c64;
 using V = std::vector<std::string>;
+
+namespace {
+std::string asmStarter(MachineType m, const std::string& model, const std::string& title) {
+  return templates::source(templates::Kind::Project, m, model, title, "");
+}
+std::string basicStarter(MachineType m, const std::string& title, const std::string& model = {}) {
+  return templates::source(templates::Kind::BasicFile, m, model, title, "");
+}
+}  // namespace
 
 TEST(Machine, BasicStartAndScreens) {
   EXPECT_EQ(machines::basicStart(MachineType::C64), 0x0801);
@@ -68,19 +78,19 @@ TEST(Machine, ProjectKeepsMachineAndMemory) {
 }
 
 TEST(Machine, Starters) {
-  EXPECT_NE(machines::asmStarter(MachineType::VIC20, "", "T").find("* = $1001 \"Basic\""), std::string::npos);
-  EXPECT_NE(machines::asmStarter(MachineType::VIC20, "", "T").find(".const SCREEN = $1e00"), std::string::npos);
-  EXPECT_NE(machines::asmStarter(MachineType::VIC20, "3k", "T").find("* = $0401 \"Basic\""), std::string::npos);
-  EXPECT_NE(machines::asmStarter(MachineType::VIC20, "8k", "T").find("* = $1201 \"Basic\""), std::string::npos);
-  EXPECT_NE(machines::asmStarter(MachineType::VIC20, "8k", "T").find(".const SCREEN = $1000"), std::string::npos);
-  EXPECT_NE(machines::asmStarter(MachineType::Mega65, "", "T").find("* = $2001 \"Basic\""), std::string::npos);
-  const std::string x16 = machines::asmStarter(MachineType::CommanderX16, "", "T");
+  EXPECT_NE(asmStarter(MachineType::VIC20, "", "T").find("* = $1001 \"Basic\""), std::string::npos);
+  EXPECT_NE(asmStarter(MachineType::VIC20, "", "T").find(".const SCREEN = $1e00"), std::string::npos);
+  EXPECT_NE(asmStarter(MachineType::VIC20, "3k", "T").find("* = $0401 \"Basic\""), std::string::npos);
+  EXPECT_NE(asmStarter(MachineType::VIC20, "8k", "T").find("* = $1201 \"Basic\""), std::string::npos);
+  EXPECT_NE(asmStarter(MachineType::VIC20, "8k", "T").find(".const SCREEN = $1000"), std::string::npos);
+  EXPECT_NE(asmStarter(MachineType::Mega65, "", "T").find("* = $2001 \"Basic\""), std::string::npos);
+  const std::string x16 = asmStarter(MachineType::CommanderX16, "", "T");
   EXPECT_NE(x16.find(".cpu _65c02"), std::string::npos);
   EXPECT_NE(x16.find("* = $0801 \"Basic\""), std::string::npos);
-  EXPECT_EQ(machines::asmStarter(MachineType::C64, "", "T"), kickAssStarterSource("T"));
-  EXPECT_NE(machines::basicStarter(MachineType::VIC20, "T").find("poke 36879"), std::string::npos);
-  EXPECT_NE(machines::basicStarter(MachineType::Mega65, "T").find("border"), std::string::npos);
-  EXPECT_EQ(machines::basicStarter(MachineType::CommanderX16, "T").find('{'), std::string::npos);
+  EXPECT_NE(asmStarter(MachineType::C64, "", "T").find("BasicUpstart2"), std::string::npos);
+  EXPECT_NE(basicStarter(MachineType::VIC20, "T").find("poke 36879"), std::string::npos);
+  EXPECT_NE(basicStarter(MachineType::Mega65, "T").find("border"), std::string::npos);
+  EXPECT_EQ(basicStarter(MachineType::CommanderX16, "T").find('{'), std::string::npos);
 }
 
 TEST(Machine, PetcatLoadAddress) {
@@ -162,18 +172,18 @@ TEST(Machine, ViceMachines) {
     EXPECT_EQ(machines::viceProgram(c.m, c.model), c.vice);
     EXPECT_EQ(machines::viceArguments(c.m, c.model), c.args);
     EXPECT_TRUE(machines::viceDebugging(c.m));
-    const std::string src = machines::asmStarter(c.m, c.model, "T");
+    const std::string src = asmStarter(c.m, c.model, "T");
     if (c.m != MachineType::C64 && c.m != MachineType::CBM)
       EXPECT_NE(src.find("* = " + std::string(c.basic == 0x1C01   ? "$1c01"
                                               : c.basic == 0x1001 ? "$1001"
                                                                   : "$0401")),
                 std::string::npos);
-    EXPECT_FALSE(machines::basicStarter(c.m, "T", c.model).empty());
+    EXPECT_FALSE(basicStarter(c.m, "T", c.model).empty());
   }
   EXPECT_EQ(machines::kickAssCpu(MachineType::C64, "dtv"), "dtv");
-  EXPECT_NE(machines::asmStarter(MachineType::C64, "dtv", "T").find(".cpu dtv"), std::string::npos);
+  EXPECT_NE(asmStarter(MachineType::C64, "dtv", "T").find(".cpu dtv"), std::string::npos);
   EXPECT_FALSE(machines::kickAssSupportsFullCpu(MachineType::C64, "scpu"));
-  EXPECT_NE(machines::asmStarter(MachineType::C64, "scpu", "T").find("no 65816"), std::string::npos);
+  EXPECT_NE(asmStarter(MachineType::C64, "scpu", "T").find("no 65816"), std::string::npos);
   EXPECT_EQ(machines::colorAddress(MachineType::Plus4), 0x0800);
   EXPECT_EQ(machines::colorAddress(MachineType::PET), 0);
   EXPECT_EQ(machines::colorAddress(MachineType::CBM, "510"), 0xD400);
@@ -182,11 +192,11 @@ TEST(Machine, ViceMachines) {
   EXPECT_EQ(machines::viceRomFolder(MachineType::Plus4), "PLUS4");
   EXPECT_EQ(machines::viceRomFolder(MachineType::CBM), "CBM-II");
   // the CBM-II starter copies a few bytes to bank 15, which switch to bank 1 where it runs
-  const std::string cbm = machines::asmStarter(MachineType::CBM, "", "T");
+  const std::string cbm = asmStarter(MachineType::CBM, "", "T");
   EXPECT_NE(cbm.find("toIntString(stubEnd - start - 1)"), std::string::npos);
   EXPECT_NE(cbm.find("        sta $00 "), std::string::npos);
   EXPECT_NE(cbm.find(".const TEXT_BANK = 1"), std::string::npos);
-  EXPECT_NE(machines::asmStarter(MachineType::CBM, "510", "T").find(".const TEXT_BANK = 0"), std::string::npos);
+  EXPECT_NE(asmStarter(MachineType::CBM, "510", "T").find(".const TEXT_BANK = 0"), std::string::npos);
   EXPECT_NE(cbm.find("* = $0003 \"Basic\""), std::string::npos);
   EXPECT_NE(cbm.find("* = $0400 \"Main\""), std::string::npos);
   EXPECT_NE(cbm.find(".byte $dc              // BANK"), std::string::npos);

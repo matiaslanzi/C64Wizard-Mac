@@ -63,18 +63,21 @@ TEST(Templates, Render) {
   EXPECT_EQ(render("{{title}}", ""), "");
 }
 
-// With no user templates, every machine and model gets exactly the sources it got before.
-TEST(Templates, BuiltInsMatchTheStarters) {
+// With no user templates, every machine and model gets C64Wizard's own.
+TEST(Templates, BuiltInsWhenTheFolderHasNone) {
   TempFolder empty;
   for (MachineType m : starterMachines()) {
     auto models = machines::models(m);
     if (models.empty()) models.push_back({"", ""});
     for (const auto& model : models) {
       SCOPED_TRACE(machines::displayName(m) + " " + model.id);
-      EXPECT_EQ(source(Kind::Project, m, model.id, "My Game", ""), machines::asmStarter(m, model.id, "My Game"));
-      EXPECT_EQ(source(Kind::Project, m, model.id, "My Game", empty.str()), machines::asmStarter(m, model.id, "My Game"));
-      EXPECT_EQ(source(Kind::BasicFile, m, model.id, "x.bas", empty.str()), machines::basicStarter(m, "x.bas", model.id));
-      EXPECT_EQ(source(Kind::AsmFile, m, model.id, "x.asm", empty.str()), kickAssEmptySource("x.asm"));
+      for (Kind kind : {Kind::Project, Kind::AsmFile, Kind::BasicFile}) {
+        const std::string own = render(builtIn(kind, m, model.id), "My Game");
+        EXPECT_FALSE(own.empty());
+        EXPECT_EQ(source(kind, m, model.id, "My Game", ""), own);
+        EXPECT_EQ(source(kind, m, model.id, "My Game", empty.str()), own);
+      }
+      EXPECT_EQ(source(Kind::AsmFile, m, model.id, "x.asm", empty.str()), "// x.asm\n\n");
     }
   }
 }
@@ -90,7 +93,7 @@ TEST(Templates, UserFolderWinsMostSpecificFirst) {
   EXPECT_EQ(source(Kind::Project, MachineType::VIC20, "3k", "G", dir.str()), "// vic G\n");
   // other kinds are not touched
   EXPECT_EQ(source(Kind::BasicFile, MachineType::VIC20, "8k", "b", dir.str()),
-            machines::basicStarter(MachineType::VIC20, "b", "8k"));
+            render(builtIn(Kind::BasicFile, MachineType::VIC20, "8k"), "b"));
   writeFile(dir.path / "new-file.bas", "10 rem {{title}}\n20 print \"{clr}\"\n");
   EXPECT_EQ(source(Kind::BasicFile, MachineType::C64, "", "b.bas", dir.str()), "10 rem b.bas\n20 print \"{clr}\"\n");
 }
@@ -119,9 +122,9 @@ TEST(Templates, WriteAndResetDefaults) {
   for (const auto& f : defaultFiles()) EXPECT_EQ(readFile(folder / f.name), f.content) << f.name;
   // the written defaults give the same sources as the built-in ones
   EXPECT_EQ(source(Kind::Project, MachineType::C128, "80", "T", folder.string()),
-            machines::asmStarter(MachineType::C128, "80", "T"));
+            source(Kind::Project, MachineType::C128, "80", "T", ""));
   EXPECT_EQ(source(Kind::Project, MachineType::C64, "dtv", "T", folder.string()),
-            machines::asmStarter(MachineType::C64, "dtv", "T"));
+            source(Kind::Project, MachineType::C64, "dtv", "T", ""));
 
   // the user's edits and own files stay when missing ones are filled in...
   writeFile(folder / "project-c64.asm", "// mine {{title}}\n");
@@ -153,10 +156,10 @@ TEST(Templates, StartersSayHelloWorld) {
     if (models.empty()) models.push_back({"", ""});
     for (const auto& model : models) {
       SCOPED_TRACE(machines::displayName(m) + " " + model.id);
-      const std::string src = machines::asmStarter(m, model.id, "T");
+      const std::string src = source(Kind::Project, m, model.id, "T", "");
       EXPECT_NE(src.find(".text \"hello world!\""), std::string::npos);
       EXPECT_EQ(src.find("hello from"), std::string::npos);
-      const std::string bas = machines::basicStarter(m, "T", model.id);
+      const std::string bas = source(Kind::BasicFile, m, model.id, "T", "");
       EXPECT_NE(bas.find("hello world!\""), std::string::npos);
       EXPECT_EQ(bas.find("hello from"), std::string::npos);
     }

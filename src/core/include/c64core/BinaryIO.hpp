@@ -59,9 +59,6 @@ private:
 struct Chunk {
   std::uint16_t type = 0;
   Bytes data;
-
-  // Serialises as u16 type, u32 length, payload.
-  Bytes toBytes() const;
 };
 
 // Reads the next chunk. Matches FileChunk.ReadFromStream, including its quirk of

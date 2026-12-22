@@ -2,6 +2,9 @@
 
 #include "MapEditor.hpp"
 
+#include "FileTypes.hpp"
+#include "QtConversions.hpp"
+
 #include <QButtonGroup>
 #include <QComboBox>
 #include <QFile>
@@ -26,18 +29,6 @@ struct MapSnapshot : DocumentEditor::Snapshot {
   int tile = 0;
   int map = 0;
 };
-
-QByteArray toQByteArray(const c64::Bytes& b) {
-  return QByteArray(reinterpret_cast<const char*>(b.data()), static_cast<qsizetype>(b.size()));
-}
-
-QString labelPrefix(const QString& path) {
-  QString base = QFileInfo(path).completeBaseName();
-  for (QChar& c : base)
-    if (!c.isLetterOrNumber()) c = '_';
-  if (base.isEmpty() || base.at(0).isDigit()) base.prepend("map_");
-  return base;
-}
 
 QToolButton* toolButton(const QString& name, const QString& text, const QString& tip, bool checkable = false) {
   auto* b = new QToolButton;
@@ -540,8 +531,8 @@ c64::Bytes MapEditor::serializeProject() const { return m_project.serialize(); }
 
 bool MapEditor::exportKickAsm(const QString& path, QString* error) {
   return writeFileBytes(path,
-                        QByteArray::fromStdString(
-                            c64::mapKickAsm(m_project, static_cast<std::size_t>(m_map), labelPrefix(path).toStdString())),
+                        QByteArray::fromStdString(c64::mapKickAsm(m_project, static_cast<std::size_t>(m_map),
+                                                                  labelForFile(path, "map_").toStdString())),
                         error);
 }
 
@@ -569,8 +560,8 @@ bool MapEditor::exportPng(const QString& path, QString* error) {
 }
 
 void MapEditor::writeExportTarget(const QString& path, QString* error) {
-  const QString ext = QFileInfo(path).suffix().toLower();
-  if (ext == "asm" || ext == "s" || ext == "inc") exportKickAsm(path, error);
+  const QString ext = filetypes::suffixOf(path);
+  if (filetypes::isAssemblerExport(path)) exportKickAsm(path, error);
   else if (ext == "png") exportPng(path, error);
   else exportMapRaw(path, error);
 }

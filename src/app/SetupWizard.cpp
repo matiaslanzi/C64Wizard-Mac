@@ -3,8 +3,11 @@
 #include "SetupWizard.hpp"
 
 #include "Branding.hpp"
-#include "Preferences.hpp"
+#include "ToolPaths.hpp"
+#include "UiStyle.hpp"
+#include "UltimatePage.hpp"
 
+#include <QAbstractButton>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -12,7 +15,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QProcess>
-#include <QAbstractButton>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
@@ -22,8 +24,8 @@
 namespace setup {
 
 namespace {
-QString okText(const QString& s) { return QString("<span style=\"color:#2e9d4b\">✔</span> ") + s.toHtmlEscaped(); }
-QString badText(const QString& s) { return QString("<span style=\"color:#d23c3c\">✘</span> ") + s.toHtmlEscaped(); }
+QString okText(const QString& s) { return uistyle::checkMark(true) + " " + s.toHtmlEscaped(); }
+QString badText(const QString& s) { return uistyle::checkMark(false) + " " + s.toHtmlEscaped(); }
 
 struct Run {
   bool started = false, finished = false;
@@ -241,8 +243,21 @@ SetupWizard::SetupWizard(QWidget* parent) : QWizard(parent) {
   setMinimumSize(720, 520);
   resize(720, 540);
   setPixmap(QWizard::BackgroundPixmap, branding::wizardFigure(150, devicePixelRatioF() > 0 ? devicePixelRatioF() : 2.0));
-  const ToolPaths t = ToolPaths::load();
 
+  addPage(createWelcomePage());
+  addToolPages(ToolPaths::load());
+  addPage(createViceMachinesPage());
+  addPage(createUltimatePage());
+  auto* summary = createSummaryPage();
+  addPage(summary);
+  connect(this, &QWizard::currentIdChanged, this, [this, summary](int) {
+    if (currentPage() == summary) updateSummary();
+    if (currentPage() == m_viceMachines) updateViceMachines();
+  });
+  updateViceMachines();
+}
+
+QWizardPage* SetupWizard::createWelcomePage() {
   auto* intro = new QWizardPage;
   intro->setObjectName("pageWelcome");
   intro->setTitle(tr("Welcome to %1").arg(branding::appName()));
@@ -258,8 +273,11 @@ SetupWizard::SetupWizard(QWidget* parent) : QWizard(parent) {
   it->setWordWrap(true);
   il->addWidget(it);
   il->addStretch(1);
-  addPage(intro);
+  return intro;
+}
 
+// Java, Kick Assembler, VICE and the C64 65XE NES Debugger.
+void SetupWizard::addToolPages(const ToolPaths& t) {
   m_java = new ToolPage(tr("Java"),
                         tr("<p>Kick Assembler needs <b>Java 8 or newer</b>. If none is found, install Eclipse Temurin from "
                            "<a href=\"%1\">adoptium.net</a> (the macOS .pkg), or with Homebrew:</p>"
@@ -307,8 +325,10 @@ SetupWizard::SetupWizard(QWidget* parent) : QWizard(parent) {
                    tr("You can skip this; VICE debugging still works."), checkC64Debugger);
   m_c64Debugger->setObjectName("pageC64Debugger");
   addPage(m_c64Debugger);
+}
 
-  // VICE's other emulators come with it: this page only shows which are there
+// VICE's other emulators come with it: this page only shows which are there.
+QWizardPage* SetupWizard::createViceMachinesPage() {
   m_viceMachines = new QWizardPage;
   m_viceMachines->setObjectName("pageViceMachines");
   m_viceMachines->setTitle(tr("Other machines: VICE's emulators (optional)"));
@@ -333,22 +353,24 @@ SetupWizard::SetupWizard(QWidget* parent) : QWizard(parent) {
   rl->addStretch(1);
   vl->addLayout(rl);
   vl->addStretch(1);
-  addPage(m_viceMachines);
+  return m_viceMachines;
+}
 
+QWizardPage* SetupWizard::createUltimatePage() {
   m_ultimatePage = new QWizardPage;
   m_ultimatePage->setObjectName("pageUltimate");
   m_ultimatePage->setTitle(tr("A real C64: the Ultimate (optional)"));
   m_ultimatePage->setSubTitle(
       tr("Skip this page if you don't have an Ultimate 64, C64 Ultimate or 1541 Ultimate-II+. "
          "You can set it up later in Preferences > Ultimate."));
-  {
-    auto* ul = new QVBoxLayout(m_ultimatePage);
-    m_ultimate = new UltimatePage(m_ultimatePage);
-    m_ultimate->setObjectName("ultimatePage");
-    ul->addWidget(m_ultimate);
-  }
-  addPage(m_ultimatePage);
+  auto* ul = new QVBoxLayout(m_ultimatePage);
+  m_ultimate = new UltimatePage(m_ultimatePage);
+  m_ultimate->setObjectName("ultimatePage");
+  ul->addWidget(m_ultimate);
+  return m_ultimatePage;
+}
 
+QWizardPage* SetupWizard::createSummaryPage() {
   auto* summary = new QWizardPage;
   summary->setObjectName("pageSummary");
   summary->setTitle(tr("Summary"));
@@ -360,12 +382,7 @@ SetupWizard::SetupWizard(QWidget* parent) : QWizard(parent) {
   m_summary->setTextFormat(Qt::RichText);
   sl->addWidget(m_summary);
   sl->addStretch(1);
-  addPage(summary);
-  connect(this, &QWizard::currentIdChanged, this, [this, summary](int) {
-    if (currentPage() == summary) updateSummary();
-    if (currentPage() == m_viceMachines) updateViceMachines();
-  });
-  updateViceMachines();
+  return summary;
 }
 
 void SetupWizard::updateViceMachines() {
@@ -376,8 +393,7 @@ void SetupWizard::updateViceMachines() {
   for (const QString& e : ToolPaths::viceEmulators()) {
     const Check c = checkViceEmulator(t, e);
     html += QString("<p>%1 <b>%2</b> (%3)<br>%4</p>")
-                .arg(c.ok ? "<span style=\"color:#2e9d4b\">✔</span>" : "<span style=\"color:#d23c3c\">✘</span>",
-                     ToolPaths::viceEmulatorMachine(e), e, c.message.toHtmlEscaped());
+                .arg(uistyle::checkMark(c.ok), ToolPaths::viceEmulatorMachine(e), e, c.message.toHtmlEscaped());
   }
   m_viceMachinesList->setText(html);
 }
@@ -390,9 +406,7 @@ void SetupWizard::updateSummary() {
   m_vice->recheck();
   m_c64Debugger->recheck();
   auto line = [](const QString& name, const Check& c) {
-    return QString("<p>%1 <b>%2</b><br>%3</p>")
-        .arg(c.ok ? "<span style=\"color:#2e9d4b\">✔</span>" : "<span style=\"color:#d23c3c\">✘</span>", name,
-             c.message.toHtmlEscaped());
+    return QString("<p>%1 <b>%2</b><br>%3</p>").arg(uistyle::checkMark(c.ok), name, c.message.toHtmlEscaped());
   };
   QString html = line(tr("Java"), m_java->lastCheck()) + line(tr("Kick Assembler"), m_kick->lastCheck()) +
                  line(tr("VICE"), m_vice->lastCheck());

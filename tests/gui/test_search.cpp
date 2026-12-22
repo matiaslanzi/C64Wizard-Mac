@@ -1,5 +1,6 @@
 // The search engine: match case, whole word, regular expressions, replacement with groups,
 // matches across lines, line hits and the text-file checks.
+#include "FileTypes.hpp"
 #include "TextSearch.hpp"
 
 #include <QTest>
@@ -89,13 +90,13 @@ private slots:
     QCOMPARE(search::lineHits("x\ny", search::findAll("x\ny", "y", Options{}))[0].line, 2);
   }
   void textFilesOnly() {
-    QVERIFY(search::isSearchableSuffix("/p/main.asm"));
-    QVERIFY(search::isSearchableSuffix("/p/PROG.BAS"));
-    QVERIFY(search::isSearchableSuffix("/p/macros.inc"));
-    QVERIFY(!search::isSearchableSuffix("/p/disk.d64"));
-    QVERIFY(!search::isSearchableSuffix("/p/sprites.spriteproject"));
-    QVERIFY(!search::isSearchableSuffix("/p/game.prg"));
-    QVERIFY(!search::isSearchableSuffix("/p/Demo.c64proj"));
+    QVERIFY(filetypes::isSearchable("/p/main.asm"));
+    QVERIFY(filetypes::isSearchable("/p/PROG.BAS"));
+    QVERIFY(filetypes::isSearchable("/p/macros.inc"));
+    QVERIFY(!filetypes::isSearchable("/p/disk.d64"));
+    QVERIFY(!filetypes::isSearchable("/p/sprites.spriteproject"));
+    QVERIFY(!filetypes::isSearchable("/p/game.prg"));
+    QVERIFY(!filetypes::isSearchable("/p/Demo.c64proj"));
     QVERIFY(search::looksBinary(QByteArray("ab\0cd", 5)));
     QVERIFY(!search::looksBinary("lda #0\n"));
   }

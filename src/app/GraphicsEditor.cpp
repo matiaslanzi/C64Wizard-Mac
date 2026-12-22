@@ -17,19 +17,34 @@
 #include <QUndoStack>
 #include <QVBoxLayout>
 
-namespace {
+GraphicsEditor::GraphicsEditor(QWidget* parent) : DocumentEditor(parent) {
+  createCanvas();
+  auto* center = new QWidget;
+  auto* layout = new QVBoxLayout(center);
+  layout->setContentsMargins(0, 0, 0, 0);
+  m_toolbar = new gfx::ToolRow(center);
+  m_toolbar->setObjectName("EditorToolRow");
+  layout->addWidget(m_toolbar);
+  layout->addWidget(createPixelTools());
+  layout->addWidget(m_canvas, 1);
+  layout->addWidget(m_status);
 
-QAction* addTool(gfx::ToolRow* bar, const QString& name, const QString& text, const QString& tip) {
-  QAction* a = bar->addAction(text);
-  a->setObjectName(name);
-  a->setToolTip(tip);
-  return a;
+  auto* outer = new QVBoxLayout(this);   // top bars (Live on Ultimate), then the editor
+  outer->setContentsMargins(0, 0, 0, 0);
+  outer->setSpacing(0);
+  setTopBarLayout(outer);
+  auto* root = new QHBoxLayout;
+  outer->addLayout(root, 1);
+  root->setContentsMargins(4, 4, 4, 4);
+  m_columns = new gfx::EditorColumns(createItemColumn(), center, createColorColumn(), this);
+  m_columns->setObjectName("EditorColumns");
+  m_columns->setWidths(1, kCenterPreferred, kCenterMinimum);
+  m_columns->setWidths(2, kRightPreferred, kRightMinimum);
+  root->addWidget(m_columns);
 }
 
-}  // namespace
-
-GraphicsEditor::GraphicsEditor(QWidget* parent) : DocumentEditor(parent) {
-  // left: all items
+// Left: all items.
+QWidget* GraphicsEditor::createItemColumn() {
   auto* left = new QWidget;
   m_leftColumn = new QVBoxLayout(left);
   m_leftColumn->setContentsMargins(0, 0, 0, 0);
@@ -37,22 +52,16 @@ GraphicsEditor::GraphicsEditor(QWidget* parent) : DocumentEditor(parent) {
   m_gridScroll = new gfx::GridScrollArea(m_grid, left);
   m_leftColumn->addWidget(m_gridScroll, 1);
   connect(m_grid, &gfx::ItemGrid::currentChanged, this, &GraphicsEditor::setCurrentItem);
+  return left;
+}
 
-  // centre: toolbars, canvas, status
-  auto* centre = new QWidget;
-  auto* cl = new QVBoxLayout(centre);
-  cl->setContentsMargins(0, 0, 0, 0);
-  m_toolbar = new gfx::ToolRow(centre);
-  m_toolbar->setObjectName("EditorToolRow");
-  cl->addWidget(m_toolbar);
-  // every pixel tool in one row that wraps when narrow: nothing hides behind »
-  auto* tools = new gfx::ToolRow(centre);
+// Every pixel tool in one row that wraps when narrow: nothing hides behind ».
+QWidget* GraphicsEditor::createPixelTools() {
+  auto* tools = new gfx::ToolRow;
   tools->setObjectName("PixelToolRow");
-  cl->addWidget(tools);
-  auto* tools2 = tools;
   auto* toolGroup = new QActionGroup(this);
-  QAction* pencil = addTool(tools, "toolPencil", tr("✎ Pencil"), tr("Draw single pixels"));
-  QAction* fill = addTool(tools, "toolFill", tr("▨ Fill"), tr("Flood-fill an area"));
+  QAction* pencil = gfx::addTool(tools, "toolPencil", tr("✎ Pencil"), tr("Draw single pixels"));
+  QAction* fill = gfx::addTool(tools, "toolFill", tr("▨ Fill"), tr("Flood-fill an area"));
   for (QAction* a : {pencil, fill}) {
     a->setCheckable(true);
     toolGroup->addAction(a);
@@ -85,31 +94,31 @@ GraphicsEditor::GraphicsEditor(QWidget* parent) : DocumentEditor(parent) {
       {"actionClear", tr("Clear"), tr("Clear all pixels"), c64::pixels::clear},
   };
   for (const auto& o : ops) {
-    const bool secondRow = QString(o.name) == "actionInvert" || QString(o.name) == "actionClear";
-    QAction* a = addTool(secondRow ? tools2 : tools, o.name, o.text, o.tip);
+    QAction* a = gfx::addTool(tools, o.name, o.text, o.tip);
     const QString undoText = o.tip;
     const Op op = o.op;
     connect(a, &QAction::triggered, this, [this, undoText, op] { applyOp(undoText, op); });
   }
-  tools2->addSeparator();
-  QAction* copy = addTool(tools2, "actionCopyItem", tr("Copy"), tr("Copy this item (Edit > Copy, Cmd+C)"));
+  tools->addSeparator();
+  QAction* copy = gfx::addTool(tools, "actionCopyItem", tr("Copy"), tr("Copy this item (Edit > Copy, Cmd+C)"));
   connect(copy, &QAction::triggered, this, &GraphicsEditor::copyItem);
-  QAction* paste = addTool(tools2, "actionPasteItem", tr("Paste"), tr("Paste over this item (Edit > Paste, Cmd+V)"));
+  QAction* paste = gfx::addTool(tools, "actionPasteItem", tr("Paste"), tr("Paste over this item (Edit > Paste, Cmd+V)"));
   connect(paste, &QAction::triggered, this, &GraphicsEditor::pasteItem);
-  tools2->addSeparator();
-  QAction* grid = addTool(tools2, "actionShowGrid", tr("Grid"), tr("Show the pixel grid"));
+  tools->addSeparator();
+  QAction* grid = gfx::addTool(tools, "actionShowGrid", tr("Grid"), tr("Show the pixel grid"));
   grid->setCheckable(true);
   grid->setChecked(true);
-
-  m_canvas = new gfx::PixelCanvas(centre);
-  cl->addWidget(m_canvas, 1);
   connect(grid, &QAction::toggled, m_canvas, &gfx::PixelCanvas::setShowGrid);
-  m_status = new QLabel(centre);
+  return tools;
+}
+
+void GraphicsEditor::createCanvas() {
+  m_canvas = new gfx::PixelCanvas;
+  m_status = new QLabel;
   m_status->setObjectName("EditorStatus");
   // the hover readout changes length all the time: it must never change the column widths
   m_status->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
   m_status->setMinimumWidth(0);
-  cl->addWidget(m_status);
   connect(m_canvas, &gfx::PixelCanvas::hovered, this, [this](int x, int y) { updateStatus(x, y); });
   connect(m_canvas, &gfx::PixelCanvas::changing, this, [this](const c64::Bytes& data) {
     setItemDataRaw(m_current, data);
@@ -122,8 +131,10 @@ GraphicsEditor::GraphicsEditor(QWidget* parent) : DocumentEditor(parent) {
     setItemDataRaw(m_current, after);
     pushApplied(tr("Draw"), s0);
   });
+}
 
-  // right: colors and editor-specific panels
+// Right: colors, and below them the panels of each editor.
+QWidget* GraphicsEditor::createColorColumn() {
   auto* right = new QWidget;
   m_rightColumn = new QVBoxLayout(right);
   m_rightColumn->setContentsMargins(0, 0, 0, 0);
@@ -146,19 +157,7 @@ GraphicsEditor::GraphicsEditor(QWidget* parent) : DocumentEditor(parent) {
     }
     modify(tr("Change color"), [this, value, color] { setSlotColor(value, color); });
   });
-
-  auto* outer = new QVBoxLayout(this);   // top bars (Live on Ultimate), then the editor
-  outer->setContentsMargins(0, 0, 0, 0);
-  outer->setSpacing(0);
-  setTopBarLayout(outer);
-  auto* root = new QHBoxLayout;
-  outer->addLayout(root, 1);
-  root->setContentsMargins(4, 4, 4, 4);
-  m_columns = new gfx::EditorColumns(left, centre, right, this);
-  m_columns->setObjectName("EditorColumns");
-  m_columns->setWidths(1, kCentrePreferred, kCentreMinimum);
-  m_columns->setWidths(2, kRightPreferred, kRightMinimum);
-  root->addWidget(m_columns);
+  return right;
 }
 
 QAction* GraphicsEditor::action(const QString& objectName) const { return findChild<QAction*>(objectName); }

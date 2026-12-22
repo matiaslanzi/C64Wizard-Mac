@@ -2,10 +2,12 @@
 
 #include "SpriteEditor.hpp"
 
+#include "FileTypes.hpp"
+#include "QtConversions.hpp"
+
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
-#include <QSignalBlocker>
 #include <QDataStream>
 #include <QDir>
 #include <QFile>
@@ -19,6 +21,7 @@
 #include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QTimer>
 #include <QToolButton>
@@ -30,18 +33,6 @@ struct SpriteSnapshot : GraphicsEditor::Snapshot {
   c64::SpriteProject project;
   int current = 0;
 };
-
-bool readFileBytes(const QString& path, c64::Bytes& out) {
-  QFile f(path);
-  if (!f.open(QIODevice::ReadOnly)) return false;
-  const QByteArray b = f.readAll();
-  out.assign(b.begin(), b.end());
-  return true;
-}
-
-QByteArray toQByteArray(const c64::Bytes& b) {
-  return QByteArray(reinterpret_cast<const char*>(b.data()), static_cast<qsizetype>(b.size()));
-}
 
 }  // namespace
 
@@ -504,8 +495,8 @@ QString SpriteEditor::exportTarget() const {
 }
 
 void SpriteEditor::writeExportTarget(const QString& path, QString* error) {
-  const QString suffix = QFileInfo(path).suffix().toLower();
-  if (suffix == "asm" || suffix == "s" || suffix == "inc") exportKickAsm(path, error);
+  const QString suffix = filetypes::suffixOf(path);
+  if (filetypes::isAssemblerExport(path)) exportKickAsm(path, error);
   else if (suffix == "png") exportPng(path, error);
   else exportRaw(path, error);
 }

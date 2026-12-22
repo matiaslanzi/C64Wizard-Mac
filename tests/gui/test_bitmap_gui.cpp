@@ -1,9 +1,12 @@
 // GUI tests of the bitmap editor: real mouse clicks and drags on the editor inside the real
 // MainWindow, offscreen, on a copy of the BitmapDemo sample; plus the sample update prompt.
 
+#include "BitmapCanvas.hpp"
 #include "BitmapEditor.hpp"
 #include "CharScreenEditor.hpp"
+#include "ImportImageDialog.hpp"
 #include "MainWindow.hpp"
+#include "BundledCopy.hpp"
 
 #include "c64core/Bitmap.hpp"
 
@@ -699,7 +702,7 @@ void BitmapGuiTests::sampleUpdateAsksAndKeepsTheOldCopy() {
   QVERIFY(writeText(QDir(copy).filePath("main.asm"), "// changed again\n"));
   QVERIFY(!m_w->openSampleProject("DebugDemo").isEmpty());
   QVERIFY(QFileInfo::exists(old + "-2/main.asm"));
-  QCOMPARE(MainWindow::freeOldSampleName(copy, QDate::currentDate()), old + "-3");
+  QCOMPARE(bundledcopy::freeOldName(copy, QDate::currentDate()), old + "-3");
   // an old unchanged copy is brought up to date silently
   QVERIFY(writeText(QDir(copy).filePath(".c64wizard-sample"), "older\n"));
   QVERIFY(!m_w->openSampleProject("DebugDemo").isEmpty());

@@ -10,8 +10,9 @@
 #include "HexView.hpp"
 #include "MainWindow.hpp"
 #include "MediaEditor.hpp"
-#include "Preferences.hpp"
 #include "TapeView.hpp"
+#include "FileTypes.hpp"
+#include "ToolPaths.hpp"
 
 #include "c64core/Media.hpp"
 #include "c64core/Tape.hpp"
@@ -435,7 +436,7 @@ void TapeGuiTests::newFileConversionsAndOpening() {
   MediaEditor* opened = open(tapPath);
   QVERIFY(opened && opened->isTap());
   QCOMPARE(opened->entryCount(), 2);
-  QVERIFY(MainWindow::isMediaFile("x.TAP"));
+  QVERIFY(filetypes::isDiskOrTape("x.TAP"));
 }
 
 void TapeGuiTests::layoutDoesNotMoveOnHover() {

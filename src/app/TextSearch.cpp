@@ -119,13 +119,6 @@ QList<LineHit> lineHits(const QString& text, const QList<Match>& matches) {
   return out;
 }
 
-bool isSearchableSuffix(const QString& path) {
-  // (not .c64proj: a replace there could break the project file)
-  static const QStringList text{"asm", "s",   "inc", "a", "bas", "txt", "src", "sym", "lib",
-                                "md",  "cfg", "ini", "h", "c",   "dbg", "lst", "def"};
-  return text.contains(QFileInfo(path).suffix().toLower());
-}
-
 bool looksBinary(const QByteArray& head) { return head.left(8192).contains('\0'); }
 
 }  // namespace search

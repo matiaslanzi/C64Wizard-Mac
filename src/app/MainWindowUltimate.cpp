@@ -1,20 +1,21 @@
 // MainWindow: Build & Run on Ultimate, Reset Ultimate, the Ultimate dock and its status.
-#include "MainWindow.hpp"
-
-#include "DebugDocks.hpp"
-#include "DebugViews.hpp"
 #include "BitmapEditor.hpp"
 #include "CharsetEditor.hpp"
-#include "MediaEditor.hpp"
-#include "SpriteEditor.hpp"
-#include "UltimateLive.hpp"
-#include "UltimateWatch.hpp"
+#include "DebugDocks.hpp"
+#include "DebugViews.hpp"
+#include "FileTypes.hpp"
 #include "HardwareTestRunner.hpp"
 #include "HardwareTestsPanel.hpp"
-#include "Preferences.hpp"
+#include "MainWindow.hpp"
+#include "MediaEditor.hpp"
+#include "SpriteEditor.hpp"
+#include "ToolPaths.hpp"
+#include "UiStyle.hpp"
 #include "UltimateClient.hpp"
+#include "UltimateLive.hpp"
 #include "UltimatePanel.hpp"
 #include "UltimateSettings.hpp"
+#include "UltimateWatch.hpp"
 
 #include "c64core/Gcr.hpp"
 #include "c64core/Media.hpp"
@@ -48,7 +49,7 @@ QIcon ultimateIcon() {
   tri.lineTo(10, 56);
   tri.lineTo(50, 32);
   tri.closeSubpath();
-  p.fillPath(tri, QColor(46, 157, 75));
+  p.fillPath(tri, uistyle::okColor());
   p.setPen(QPen(QColor(30, 60, 160), 6, Qt::SolidLine, Qt::RoundCap));
   QPainterPath u;
   u.moveTo(38, 36);
@@ -146,8 +147,7 @@ void MainWindow::setupUltimate(QMenu* buildMenu, QToolBar* buildToolbar) {
   connect(m_ultimate, &ultimate::Client::replied, this, [this](bool ok, const QString& error) {
     const auto s = ultimate::Settings::load();
     const QString name = s.deviceName.isEmpty() ? s.host : s.deviceName;
-    m_ultimateStatus->setText(
-        QString("<span style=\"color:%1\">●</span> %2").arg(ok ? "#2e9d4b" : "#d23c3c", name.toHtmlEscaped()));
+    m_ultimateStatus->setText(uistyle::statusDot(ok) + " " + name.toHtmlEscaped());
     m_ultimateStatus->setToolTip(ok ? tr("The Ultimate answered") : error);
   });
   // the Memory and Watches docks can read (and Memory write) the Ultimate's memory
@@ -257,8 +257,8 @@ bool MainWindow::runOnUltimate(const QString& path, std::function<void(bool)> do
     if (done) done(false);
     return false;
   };
-  const QString suffix = QFileInfo(path).suffix().toLower();
-  if (suffix == "tap" || suffix == "t64")
+  const QString suffix = filetypes::suffixOf(path);
+  if (filetypes::isTape(path))
     return fail(tr("%1 is a tape image: the Ultimate's REST API can't play tapes. Set the project's target to PRG or "
                    "D64 (Project > Project Settings…) to run it there.")
                     .arg(QFileInfo(path).fileName()));

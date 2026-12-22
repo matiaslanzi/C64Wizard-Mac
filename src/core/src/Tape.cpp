@@ -211,7 +211,7 @@ bool readCbmBlock(const std::vector<Pulse>& k, std::size_t pos, TapeBlock& b, st
   b.checksumOk = x == b.checksum;
   b.parityErrors = parity;
   b.complete = complete;
-  b.kind = TapeBlock::Kind::Data;   // decided with its neighbours
+  b.kind = TapeBlock::Kind::Data;   // decided with its neighbors
   end = pos;
   return true;
 }

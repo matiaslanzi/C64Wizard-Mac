@@ -1,0 +1,100 @@
+{
+  "format": "c64wizard-color-scheme",
+  "version": 1,
+  "name": "Light",
+  "appearance": "light",
+  "font": "",
+  "colors": {
+    "background": "#ffffff",
+    "text": {
+      "color": "#1e1e1e",
+      "bold": false,
+      "italic": false
+    },
+    "currentLine": "#eef2f8",
+    "selection": "#b4d5fe",
+    "selectionText": {
+      "color": "#000000",
+      "bold": false,
+      "italic": false
+    },
+    "lineNumber": {
+      "color": "#7a7a7a",
+      "bold": false,
+      "italic": false
+    },
+    "currentLineNumber": {
+      "color": "#1e1e1e",
+      "bold": false,
+      "italic": false
+    },
+    "gutter": "#f3f3f3",
+    "breakpoint": "#d21e1e",
+    "debuggerLine": "#ffe680",
+    "debuggerMarker": "#9a6a00",
+    "errorLine": "#ffe0e0",
+    "errorMarker": "#d21e1e",
+    "searchHit": "#ffd966",
+    "searchMarker": "#b85c00",
+    "mnemonic": {
+      "color": "#1f5fbf",
+      "bold": true,
+      "italic": false
+    },
+    "illegal": {
+      "color": "#b8336a",
+      "bold": true,
+      "italic": false
+    },
+    "directive": {
+      "color": "#8a2bb8",
+      "bold": false,
+      "italic": false
+    },
+    "preprocessor": {
+      "color": "#9a4a22",
+      "bold": false,
+      "italic": false
+    },
+    "function": {
+      "color": "#007575",
+      "bold": false,
+      "italic": false
+    },
+    "number": {
+      "color": "#a84300",
+      "bold": false,
+      "italic": false
+    },
+    "string": {
+      "color": "#b02020",
+      "bold": false,
+      "italic": false
+    },
+    "comment": {
+      "color": "#6e6e6e",
+      "bold": false,
+      "italic": true
+    },
+    "label": {
+      "color": "#007030",
+      "bold": true,
+      "italic": false
+    },
+    "basicKeyword": {
+      "color": "#1f5fbf",
+      "bold": true,
+      "italic": false
+    },
+    "basicLineNumber": {
+      "color": "#6e6e6e",
+      "bold": true,
+      "italic": false
+    },
+    "controlCode": {
+      "color": "#8a2bb8",
+      "bold": true,
+      "italic": false
+    }
+  }
+}

@@ -109,10 +109,6 @@ std::vector<std::uint8_t> characterRom(MachineType m, const std::string& model, 
 // True for the CBM-II 710 and 720, whose 8x14 characters use TextCharMode::CBM7x0.
 bool hasTallCharacters(MachineType m, const std::string& model);
 
-// Starter sources for New Project / New File.
-std::string asmStarter(MachineType m, const std::string& model, const std::string& title);
-std::string basicStarter(MachineType m, const std::string& title, const std::string& model = {});
-
 }  // namespace machines
 
 // The project's VIC-20 memory (Project::memory), unexpanded when empty or unknown.

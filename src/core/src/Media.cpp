@@ -535,10 +535,10 @@ std::optional<std::pair<int, int>> CbmDisk::allocateSector(int nearTrack, int ne
   const int interleave = m_format == DiskFormat::D81 ? 1 : m_format == DiskFormat::D71 ? 6 : 10;
   std::vector<int> order;
   if (nearTrack > 0 && !isSystemTrack(nearTrack)) order.push_back(nearTrack);
-  auto outward = [&](int centre, int lo, int hi) {
+  auto outward = [&](int center, int lo, int hi) {
     for (int dist = 1; dist <= hi - lo; ++dist) {
-      if (centre - dist >= lo) order.push_back(centre - dist);
-      if (centre + dist <= hi) order.push_back(centre + dist);
+      if (center - dist >= lo) order.push_back(center - dist);
+      if (center + dist <= hi) order.push_back(center + dist);
     }
   };
   if (m_format == DiskFormat::D71) {

@@ -765,13 +765,13 @@ void ScreenGuiTests::sideColumnsShrinkFirst() {
       QApplication::processEvents();
       auto* cols = e->findChild<gfx::EditorColumns*>("EditorColumns");
       QVERIFY(cols);
-      const int left = cols->column(0)->width(), centre = cols->column(1)->width(), right = cols->column(2)->width();
+      const int left = cols->column(0)->width(), center = cols->column(1)->width(), right = cols->column(2)->width();
       const int leftMin = cols->column(0)->minimumSizeHint().width();
       const QString where =
-          QString("%1 at %2: %3 | %4 | %5").arg(e->metaObject()->className()).arg(width).arg(left).arg(centre).arg(right);
+          QString("%1 at %2: %3 | %4 | %5").arg(e->metaObject()->className()).arg(width).arg(left).arg(center).arg(right);
       // either the canvas has its preferred width, or the sides are already at their minimum
-      QVERIFY2(centre >= 420 || (right <= 210 && left <= std::max(leftMin, 170) + 1), qPrintable(where));
-      QVERIFY2(centre >= 220, qPrintable(where));
+      QVERIFY2(center >= 420 || (right <= 210 && left <= std::max(leftMin, 170) + 1), qPrintable(where));
+      QVERIFY2(center >= 220, qPrintable(where));
     }
   }
 }

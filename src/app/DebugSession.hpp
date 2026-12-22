@@ -87,7 +87,7 @@ public:
   void stepOver();
   void stepOut();
 
-  // Replace the lists; synchronised with VICE right away when connected.
+  // Replace the lists; synchronized with VICE right away when connected.
   void setBreakpoints(const QList<Breakpoint>& breakpoints);
   void setWatchpoints(const QList<Watchpoint>& watchpoints);
   const QList<Breakpoint>& breakpoints() const { return m_breakpoints; }
@@ -99,7 +99,7 @@ public:
   bool runToLine(const QString& file, int line);
 
   int hitCount(const QString& key) const { return m_hits.value(key); }
-  // Problems from the last synchronisation (a condition with an unknown label...), by key.
+  // Problems from the last synchronization (a condition with an unknown label...), by key.
   const QMap<QString, QString>& breakpointErrors() const { return m_errors; }
 
   // Memory as the CPU sees it, or the bank named (VICE's bank names: "ram", "rom", "io", the
@@ -137,6 +137,13 @@ private:
   void onConnected();
   void onStopped(quint16 pc);
   void syncBreakpoints(std::function<void()> done, bool resumeAfter = false);
+  // one checkpoint VICE should have, and all of them, with what can't be set and why
+  struct Checkpoint;
+  struct SyncPlan;
+  std::optional<std::string> viceCondition(const QString& key, const QString& condition, SyncPlan& plan) const;
+  void planBreakpoint(const Breakpoint& bp, SyncPlan& plan) const;
+  void planWatchpoint(const Watchpoint& wp, SyncPlan& plan) const;
+  void setCheckpoint(const Checkpoint& checkpoint, int generation, const std::function<void()>& step);
   void onCheckpointHit(const c64::vice::CheckpointInfo& info);
   void deleteTemporaryCheckpoints();
   void updateRegisters(const std::vector<c64::vice::RegisterValue>& values);

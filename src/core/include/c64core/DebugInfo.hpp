@@ -8,9 +8,13 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace c64 {
+
+// Kick Assembler's own include files are named "KickAss.jar:/...": nothing on disk to open.
+bool isKickAssInclude(std::string_view file);
 
 struct SourceLocation {
   std::string file;   // as written by Kick Assembler (absolute path, or "KickAss.jar:/...")
@@ -52,7 +56,7 @@ public:
   const std::vector<DebugRange>& ranges() const { return m_ranges; }
   const std::vector<DebugLabel>& labels() const { return m_labels; }
 
-  // Index of a source file, matched by normalised path, or by file name if that is unique.
+  // Index of a source file, matched by normalized path, or by file name if that is unique.
   std::optional<int> sourceIndex(const std::string& file) const;
 
   // Source line for an address (the smallest range that contains it).

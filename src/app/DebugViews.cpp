@@ -4,17 +4,13 @@
 
 #include "DebugSession.hpp"
 #include "HexView.hpp"
+#include "UiStyle.hpp"
 #include "UltimateClient.hpp"
 
 #include "c64core/DebugInfo.hpp"
 
 #include <QCheckBox>
-#include <QTimer>
-
 #include <QComboBox>
-#include <QShortcut>
-#include <QUndoStack>
-
 #include <QFont>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -22,15 +18,13 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QShortcut>
 #include <QTableWidget>
+#include <QTimer>
+#include <QUndoStack>
 #include <QVBoxLayout>
 
 namespace {
-QFont monoFont() {
-  QFont f("Menlo", 11);
-  f.setStyleHint(QFont::Monospace);
-  return f;
-}
 
 bool isEditable(const QString& name) {
   return name == "PC" || name == "A" || name == "X" || name == "Y" || name == "SP" || name == "FL";
@@ -46,10 +40,10 @@ RegistersView::RegistersView(DebugSession* session, QWidget* parent) : QWidget(p
   m_table->setHorizontalHeaderLabels({tr("Register"), tr("Value")});
   m_table->verticalHeader()->hide();
   m_table->horizontalHeader()->setStretchLastSection(true);
-  m_table->setFont(monoFont());
+  m_table->setFont(uistyle::monospace());
   m_table->setToolTip(tr("Double-click a value to change it while the program is paused (hex)."));
   m_flags = new QLabel(this);
-  m_flags->setFont(monoFont());
+  m_flags->setFont(uistyle::monospace());
   m_flags->setTextInteractionFlags(Qt::TextSelectableByMouse);
   lay->addWidget(m_table);
   lay->addWidget(m_flags);
@@ -111,7 +105,7 @@ MemoryView::MemoryView(DebugSession* session, QWidget* parent) : QWidget(parent)
   lay->setContentsMargins(4, 4, 4, 4);
   auto* row = new QHBoxLayout;
   m_address = new QLineEdit("$0400", this);
-  m_address->setFont(monoFont());
+  m_address->setFont(uistyle::monospace());
   m_address->setToolTip(tr("Start address: $hex, hex, or a label name"));
   m_bank = new QComboBox(this);
   m_bank->setObjectName("comboMemoryBank");

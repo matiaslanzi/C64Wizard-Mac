@@ -2,6 +2,7 @@
 
 #include "UltimatePanel.hpp"
 
+#include "UiStyle.hpp"
 #include "UltimateClient.hpp"
 #include "UltimateSettings.hpp"
 
@@ -101,7 +102,7 @@ UltimatePanel::UltimatePanel(ultimate::Client* client, QWidget* parent) : QWidge
 
 void UltimatePanel::setStatus(bool ok, const QString& text) {
   m_status->setProperty("ok", ok);
-  m_status->setText(QString("<span style=\"color:%1\">●</span> %2").arg(ok ? "#2e9d4b" : "#d23c3c", text.toHtmlEscaped()));
+  m_status->setText(uistyle::statusDot(ok) + " " + text.toHtmlEscaped());
 }
 
 void UltimatePanel::refreshConnection() {

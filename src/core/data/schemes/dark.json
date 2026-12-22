@@ -1,0 +1,100 @@
+{
+  "format": "c64wizard-color-scheme",
+  "version": 1,
+  "name": "Dark",
+  "appearance": "dark",
+  "font": "",
+  "colors": {
+    "background": "#1e1e1e",
+    "text": {
+      "color": "#d4d4d4",
+      "bold": false,
+      "italic": false
+    },
+    "currentLine": "#2a2d2e",
+    "selection": "#264f78",
+    "selectionText": {
+      "color": "#ffffff",
+      "bold": false,
+      "italic": false
+    },
+    "lineNumber": {
+      "color": "#858585",
+      "bold": false,
+      "italic": false
+    },
+    "currentLineNumber": {
+      "color": "#c6c6c6",
+      "bold": false,
+      "italic": false
+    },
+    "gutter": "#252526",
+    "breakpoint": "#f14c4c",
+    "debuggerLine": "#3f3712",
+    "debuggerMarker": "#ffcc00",
+    "errorLine": "#4b1f1f",
+    "errorMarker": "#f14c4c",
+    "searchHit": "#4a3010",
+    "searchMarker": "#ff9632",
+    "mnemonic": {
+      "color": "#569cd6",
+      "bold": true,
+      "italic": false
+    },
+    "illegal": {
+      "color": "#e07a7a",
+      "bold": true,
+      "italic": false
+    },
+    "directive": {
+      "color": "#c586c0",
+      "bold": false,
+      "italic": false
+    },
+    "preprocessor": {
+      "color": "#d7ba7d",
+      "bold": false,
+      "italic": false
+    },
+    "function": {
+      "color": "#4ec9b0",
+      "bold": false,
+      "italic": false
+    },
+    "number": {
+      "color": "#b5cea8",
+      "bold": false,
+      "italic": false
+    },
+    "string": {
+      "color": "#ce9178",
+      "bold": false,
+      "italic": false
+    },
+    "comment": {
+      "color": "#7fa86a",
+      "bold": false,
+      "italic": true
+    },
+    "label": {
+      "color": "#dcdcaa",
+      "bold": true,
+      "italic": false
+    },
+    "basicKeyword": {
+      "color": "#569cd6",
+      "bold": true,
+      "italic": false
+    },
+    "basicLineNumber": {
+      "color": "#9a9a9a",
+      "bold": true,
+      "italic": false
+    },
+    "controlCode": {
+      "color": "#c586c0",
+      "bold": true,
+      "italic": false
+    }
+  }
+}

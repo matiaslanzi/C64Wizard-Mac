@@ -4,6 +4,7 @@
 #include "MainWindow.hpp"
 #include "Preferences.hpp"
 #include "ThemeManager.hpp"
+#include "AppSettings.hpp"
 
 #include <QAction>
 #include <QApplication>
@@ -206,7 +207,7 @@ void MinimapGuiTests::syntaxColorsAreUsed() {
 }
 
 void MinimapGuiTests::toggleHidesAndIsRemembered() {
-  QVERIFY(CodeEditor::minimapSetting());   // on by default
+  QVERIFY(settings::minimap());   // on by default
   MainWindow w;
   const QString path = m_tmp->filePath("main.asm");
   QFile f(path);

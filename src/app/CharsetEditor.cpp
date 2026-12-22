@@ -1,13 +1,15 @@
 // The charset editor (see CharsetEditor.hpp), and where the character ROMs come from.
 
 #include "CharsetEditor.hpp"
-#include "c64core/Machine.hpp"
 
-#include "Preferences.hpp"
+#include "FileTypes.hpp"
+#include "QtConversions.hpp"
+#include "ToolPaths.hpp"
+
+#include "c64core/Machine.hpp"
 
 #include <QAction>
 #include <QCheckBox>
-#include <QSignalBlocker>
 #include <QComboBox>
 #include <QDataStream>
 #include <QDir>
@@ -19,6 +21,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPainter>
+#include <QSignalBlocker>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -29,21 +32,6 @@ struct CharsetSnapshot : GraphicsEditor::Snapshot {
   int current = 0;
 };
 
-bool readFileBytes(const QString& path, c64::Bytes& out) {
-  QFile f(path);
-  if (!f.open(QIODevice::ReadOnly)) return false;
-  const QByteArray b = f.readAll();
-  out.assign(b.begin(), b.end());
-  return true;
-}
-
-QByteArray toQByteArray(const c64::Bytes& b) {
-  return QByteArray(reinterpret_cast<const char*>(b.data()), static_cast<qsizetype>(b.size()));
-}
-
-}  // namespace
-
-namespace {
 using c64::TextCharMode;
 bool isVic20(TextCharMode m) { return m == TextCharMode::VIC20 || m == TextCharMode::VIC20_8x16; }
 bool isDirect(TextCharMode m) {
@@ -291,7 +279,7 @@ void CharsetEditor::onCurrentItemChanged() {
     m_mode->setCurrentIndex(m_mode->findData(int(m_project.mode)));
   }
   m_mode->setEnabled(modeSupported());
-  // always enabled (a greyed box reads as missing on the dark theme); ticking it in hires
+  // always enabled (a grayed box reads as missing on the dark theme); ticking it in hires
   // mode switches the charset to multicolor
   const bool canTick = modeSupported() && (hasMulticolorChars(m_project.mode) || m_project.mode == TextCharMode::Hires ||
                                            m_project.mode == TextCharMode::TEDHires);
@@ -526,8 +514,8 @@ QString CharsetEditor::exportTarget() const {
 }
 
 void CharsetEditor::writeExportTarget(const QString& path, QString* error) {
-  const QString suffix = QFileInfo(path).suffix().toLower();
-  if (suffix == "asm" || suffix == "s" || suffix == "inc") exportKickAsm(path, error);
+  const QString suffix = filetypes::suffixOf(path);
+  if (filetypes::isAssemblerExport(path)) exportKickAsm(path, error);
   else if (suffix == "png") exportPng(path, error);
   else exportRaw(path, error);
 }

@@ -1,9 +1,9 @@
 #pragma once
 // Templates for new sources: the main.asm of New Project and the .asm and .bas files of New
 // File. Each is a text file in a templates folder the user can edit (the repository's
-// templates/, which the app reads), with {{title}} where the project's or file's name goes. A file missing
-// from the folder falls back to the built-in default, so an empty folder gives the same sources
-// as before. Pure logic: the app picks the folder and shows it.
+// templates/, which the app reads), with {{title}} where the project's or file's name goes. A
+// file missing from the folder falls back to the built-in original (src/core/data/templates,
+// compiled in). Pure logic: the app picks the folder and shows it.
 //
 // File names, most specific first (the first one present is used):
 //   project-<machine>-<model>.asm   project-<machine>.asm   project.asm     (New Project)

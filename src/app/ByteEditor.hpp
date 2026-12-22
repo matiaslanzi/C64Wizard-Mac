@@ -76,6 +76,8 @@ protected:
 
 private:
   void buildUi();
+  QWidget* createToolbar();
+  QWidget* createFindBar();
   void updateStatus();
   void updateToolbar();
   void runFind(bool forward);

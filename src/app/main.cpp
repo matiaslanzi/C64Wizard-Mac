@@ -1,26 +1,26 @@
 // C64Wizard's entry point: the application, the splash screen and the main window.
 
+#include "AppSettings.hpp"
 #include "Branding.hpp"
 #include "MainWindow.hpp"
-#include "ThemeManager.hpp"
 #include "SetupWizard.hpp"
+#include "ThemeManager.hpp"
 
 #include <QApplication>
-#include <QSettings>
 #include <QTimer>
 
 int main(int argc, char* argv[]) {
   QApplication app(argc, argv);
-  QApplication::setApplicationName("C64Wizard");
-  QApplication::setOrganizationName("C64Wizard");
-  QApplication::setApplicationDisplayName("C64Wizard");
+  QApplication::setApplicationName(branding::appName());
+  QApplication::setOrganizationName(branding::appName());
+  QApplication::setApplicationDisplayName(branding::appName());
 
   // C64W_SETTINGS_NAME: separate, fresh preferences (for test copies of the app)
   const QString settingsName = qEnvironmentVariable("C64W_SETTINGS_NAME");
   if (!settingsName.isEmpty()) QApplication::setApplicationName(settingsName);
 
   QStringList files;
-  bool splash = QSettings().value("ui/showSplash", true).toBool();
+  bool splash = settings::showSplash();
   for (const QString& a : app.arguments().mid(1)) {
     if (a == "--no-splash") splash = false;
     else if (!a.startsWith("-")) files << a;

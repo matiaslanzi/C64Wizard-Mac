@@ -13,6 +13,8 @@ namespace fs = std::filesystem;
 
 namespace c64 {
 
+bool isKickAssInclude(std::string_view file) { return file.starts_with("KickAss.jar:"); }
+
 namespace {
 
 std::string trim(const std::string& s) {
@@ -87,15 +89,15 @@ std::string attribute(const std::string& tag, const std::string& name) {
   return e == std::string::npos ? std::string() : decodeEntities(tag.substr(b, e - b));
 }
 
-std::string normalise(const std::string& path) {
+std::string normalize(const std::string& path) {
   std::string p = path;
   std::replace(p.begin(), p.end(), '\\', '/');
-  if (p.rfind("KickAss.jar:", 0) == 0) return p;
+  if (isKickAssInclude(p)) return p;
   return fs::path(p).lexically_normal().generic_string();
 }
 
 std::string fileName(const std::string& path) {
-  const std::string n = normalise(path);
+  const std::string n = normalize(path);
   const std::size_t s = n.find_last_of("/:");
   return s == std::string::npos ? n : n.substr(s + 1);
 }
@@ -237,17 +239,17 @@ std::optional<DebugInfo> DebugInfo::loadKickAss(const std::string& dbgPath, cons
 }
 
 std::optional<int> DebugInfo::sourceIndex(const std::string& file) const {
-  const std::string want = normalise(file);
+  const std::string want = normalize(file);
   for (std::size_t i = 0; i < m_sources.size(); ++i)
-    if (normalise(m_sources[i]) == want) return static_cast<int>(i);
+    if (normalize(m_sources[i]) == want) return static_cast<int>(i);
   // the same file reached through another path (symlink, /var -> /private/var)
   std::error_code ec;
   const fs::path canonicalWant = fs::weakly_canonical(fs::path(want), ec);
-  if (!ec && !want.starts_with("KickAss.jar:"))
+  if (!ec && !isKickAssInclude(want))
     for (std::size_t i = 0; i < m_sources.size(); ++i) {
-      if (m_sources[i].starts_with("KickAss.jar:")) continue;
+      if (isKickAssInclude(m_sources[i])) continue;
       std::error_code ec2;
-      if (fs::weakly_canonical(fs::path(normalise(m_sources[i])), ec2) == canonicalWant && !ec2) return static_cast<int>(i);
+      if (fs::weakly_canonical(fs::path(normalize(m_sources[i])), ec2) == canonicalWant && !ec2) return static_cast<int>(i);
     }
   // otherwise match by file name if it is unique
   const std::string name = fileName(file);

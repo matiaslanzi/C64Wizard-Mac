@@ -9,7 +9,7 @@
 #include "MainWindow.hpp"
 #include <QUndoStack>
 #include "HexView.hpp"
-#include "Preferences.hpp"
+#include "ToolPaths.hpp"
 #include <QInputDialog>
 
 #include "c64core/DebugInfo.hpp"
@@ -256,8 +256,8 @@ void DebugGuiTests::conditionalBreakpointHasMarkerAndDisabledIsHollow() {
   const qreal dpr = img.devicePixelRatio();
   const int y = ed->lineCenterY(kBreakLine);
   const int cx = 2 + std::min(CodeEditor::breakpointMarginWidth() - 4, ed->fontMetrics().height() - 2) / 2;
-  const QColor centre = img.pixelColor(cx * dpr, y * dpr);
-  QVERIFY2(centre.red() > 200 && centre.green() > 200 && centre.blue() > 200, qPrintable("no white plus: " + centre.name()));
+  const QColor center = img.pixelColor(cx * dpr, y * dpr);
+  QVERIFY2(center.red() > 200 && center.green() > 200 && center.blue() > 200, qPrintable("no white plus: " + center.name()));
   const QColor body = img.pixelColor((cx - 3) * dpr, (y - 3) * dpr);
   QVERIFY2(body.red() > 150 && body.green() < 90, qPrintable(body.name()));
   // disable it from the Breakpoints dock: the dot becomes a ring

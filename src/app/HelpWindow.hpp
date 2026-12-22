@@ -88,6 +88,10 @@ public:
   QLineEdit* searchField() const { return m_search; }
 
 private:
+  QWidget* createTopicList();
+  QWidget* createPageView();
+  void connectTopicList();
+  void addShortcuts();
   void buildContents();
   void runSearch();
   void onSourceChanged(const QUrl& url);

@@ -8,7 +8,8 @@
 #include "DebugSession.hpp"
 #include "MainWindow.hpp"
 #include "MediaEditor.hpp"
-#include "Preferences.hpp"
+#include "PetsciiFont.hpp"
+#include "ToolPaths.hpp"
 
 #include "c64core/Media.hpp"
 #include "c64core/Project.hpp"

@@ -1,7 +1,10 @@
 // The byte editor tab (see ByteEditor.hpp): the toolbar, file handling and the hex view around it.
 
 #include "ByteEditor.hpp"
+
+#include "QtConversions.hpp"
 #include "ThemeManager.hpp"
+#include "UiStyle.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -75,8 +78,30 @@ void ByteEditor::buildUi() {
   auto* layout = new QVBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(0);
+  m_view = new HexView;
+  m_view->setUndoStack(undoStack());
+  layout->addWidget(createToolbar());
+  layout->addWidget(createFindBar());
+  layout->addWidget(m_view, 1);
 
-  // toolbar
+  m_status = new QLabel;
+  m_status->setObjectName("byteStatus");
+  m_status->setContentsMargins(8, 3, 8, 3);
+  m_status->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  const QFont mono = uistyle::monospace();
+  m_status->setFont(mono);
+  layout->addWidget(m_status);
+
+  connect(m_view, &HexView::cursorMoved, this, &ByteEditor::updateStatus);
+  connect(m_view, &HexView::dataChanged, this, [this] {
+    updateToolbar();
+    if (findVisible()) runFind(true);
+  });
+  connect(m_view, &HexView::contextMenuWanted, this, &ByteEditor::showContextMenu);
+  setFocusProxy(m_view);
+}
+
+QWidget* ByteEditor::createToolbar() {
   auto* bar = new QWidget;
   bar->setObjectName("byteToolbar");
   auto* row = new QHBoxLayout(bar);
@@ -121,9 +146,31 @@ void ByteEditor::buildUi() {
   row->addWidget(goTo);
   row->addWidget(fill);
   row->addWidget(exportButton);
-  layout->addWidget(bar);
 
-  // find bar
+  connect(m_rowWidth, &QComboBox::currentIndexChanged, this, [this](int i) { m_view->setBytesPerRow(8 << i); });
+  connect(m_textMode, &QComboBox::currentIndexChanged, this,
+          [this](int i) { m_view->setTextMode(static_cast<HexView::TextMode>(i)); });
+  connect(m_insert, &QToolButton::toggled, m_view, &HexView::setInsertMode);
+  connect(m_view, &HexView::insertModeChanged, this, [this](bool on) {
+    const QSignalBlocker b(m_insert);
+    m_insert->setChecked(on);
+  });
+  connect(m_prg, &QCheckBox::toggled, this, [this](bool on) {
+    m_view->setPrgAddresses(on);
+    updateToolbar();
+  });
+  connect(m_load, &QLineEdit::editingFinished, this, [this] {
+    bool ok = false;
+    const qint64 v = bytes::parseNumber(m_load->text().startsWith('$') ? m_load->text() : "$" + m_load->text(), &ok);
+    if (ok && v >= 0 && v <= 0xffff) m_view->setLoadAddress(static_cast<quint16>(v));
+    updateToolbar();
+  });
+  connect(goTo, &QToolButton::clicked, this, &ByteEditor::goToInteractive);
+  connect(fill, &QToolButton::clicked, this, &ByteEditor::fillInteractive);
+  return bar;
+}
+
+QWidget* ByteEditor::createFindBar() {
   m_findBar = new QWidget;
   m_findBar->setObjectName("byteFindBar");
   auto* frow = new QHBoxLayout(m_findBar);
@@ -150,47 +197,8 @@ void ByteEditor::buildUi() {
   frow->addWidget(prev);
   frow->addWidget(next);
   frow->addWidget(close);
-  layout->addWidget(m_findBar);
   m_findBar->hide();
 
-  m_view = new HexView;
-  m_view->setUndoStack(undoStack());
-  layout->addWidget(m_view, 1);
-
-  m_status = new QLabel;
-  m_status->setObjectName("byteStatus");
-  m_status->setContentsMargins(8, 3, 8, 3);
-  m_status->setTextInteractionFlags(Qt::TextSelectableByMouse);
-  QFont mono("Menlo", 11);
-  m_status->setFont(mono);
-  layout->addWidget(m_status);
-
-  connect(m_rowWidth, &QComboBox::currentIndexChanged, this, [this](int i) { m_view->setBytesPerRow(8 << i); });
-  connect(m_textMode, &QComboBox::currentIndexChanged, this,
-          [this](int i) { m_view->setTextMode(static_cast<HexView::TextMode>(i)); });
-  connect(m_insert, &QToolButton::toggled, m_view, &HexView::setInsertMode);
-  connect(m_view, &HexView::insertModeChanged, this, [this](bool on) {
-    const QSignalBlocker b(m_insert);
-    m_insert->setChecked(on);
-  });
-  connect(m_prg, &QCheckBox::toggled, this, [this](bool on) {
-    m_view->setPrgAddresses(on);
-    updateToolbar();
-  });
-  connect(m_load, &QLineEdit::editingFinished, this, [this] {
-    bool ok = false;
-    const qint64 v = bytes::parseNumber(m_load->text().startsWith('$') ? m_load->text() : "$" + m_load->text(), &ok);
-    if (ok && v >= 0 && v <= 0xffff) m_view->setLoadAddress(static_cast<quint16>(v));
-    updateToolbar();
-  });
-  connect(goTo, &QToolButton::clicked, this, &ByteEditor::goToInteractive);
-  connect(fill, &QToolButton::clicked, this, &ByteEditor::fillInteractive);
-  connect(m_view, &HexView::cursorMoved, this, &ByteEditor::updateStatus);
-  connect(m_view, &HexView::dataChanged, this, [this] {
-    updateToolbar();
-    if (findVisible()) runFind(true);
-  });
-  connect(m_view, &HexView::contextMenuWanted, this, &ByteEditor::showContextMenu);
   connect(m_findEdit, &QLineEdit::textChanged, this, [this] {
     if (!m_findEdit->text().isEmpty()) {
       m_view->select(m_view->selectionStart(), 0);
@@ -204,7 +212,7 @@ void ByteEditor::buildUi() {
   connect(next, &QToolButton::clicked, this, &ByteEditor::findNext);
   connect(close, &QToolButton::clicked, this, &ByteEditor::closeFind);
   m_findEdit->installEventFilter(new FindKeys(this));
-  setFocusProxy(m_view);
+  return m_findBar;
 }
 
 bool ByteEditor::loadFile(const QString& path, QString* error) {

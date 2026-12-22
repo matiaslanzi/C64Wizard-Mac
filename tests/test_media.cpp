@@ -71,7 +71,7 @@ TEST(D64, WriteReadDelete) {
   EXPECT_EQ(d.readFile("small"), small);
   EXPECT_EQ(d.readFile("big"), big);
 
-  // survives serialisation
+  // survives serialization
   auto reloaded = D64::parse(d.serialize());
   ASSERT_TRUE(reloaded);
   EXPECT_EQ(reloaded->readFile("big"), big);

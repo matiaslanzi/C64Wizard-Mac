@@ -79,6 +79,7 @@ installed. [docs/REVIEW.md](docs/REVIEW.md) lists the suites and the other test 
 
 ```
 src/core/       c64::core, a C++ library without Qt: projects, file formats, media, tools
+                (its data files, such as the color schemes, are in src/core/data/)
 src/app/        the Qt 6 Widgets application (C64Wizard.app)
 src/app/help/   the in-app help pages (Markdown)
 src/cli/        c64w-build: headless builds and hardware tests

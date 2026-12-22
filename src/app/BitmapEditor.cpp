@@ -2,33 +2,34 @@
 
 #include "BitmapEditor.hpp"
 
+#include "BitmapCanvas.hpp"
+#include "FileTypes.hpp"
+#include "ImportImageDialog.hpp"
+#include "QtConversions.hpp"
+
 #include "c64core/ScreenOps.hpp"
 
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
-#include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
 #include <QDataStream>
-#include <QDialogButtonBox>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFormLayout>
 #include <QHBoxLayout>
 #include <QImageReader>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
-#include <QMouseEvent>
 #include <QPainter>
 #include <QScrollArea>
 #include <QToolButton>
 #include <QUndoStack>
-#include <QKeyEvent>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -38,208 +39,41 @@ namespace {
 
 constexpr const char* kMime = "application/x-c64wizard-bitmap-pixels";
 
-const char* const kColorNames[16] = {"black", "white",       "red",        "cyan",      "purple",    "green",
-                                     "blue",  "yellow",      "orange",     "brown",     "light red", "dark grey",
-                                     "grey",  "light green", "light blue", "light grey"};
-
 struct BitmapSnapshot : DocumentEditor::Snapshot {
   c64::GraphicScreenProject project;
 };
 
-QByteArray toQByteArray(const c64::Bytes& b) {
-  return QByteArray(reinterpret_cast<const char*>(b.data()), static_cast<qsizetype>(b.size()));
-}
-
-bool readBytes(const QString& path, c64::Bytes& out) {
-  QFile f(path);
-  if (!f.open(QIODevice::ReadOnly)) return false;
-  const QByteArray b = f.readAll();
-  out.assign(b.begin(), b.end());
-  return true;
-}
-
-QString labelPrefix(const QString& path) {
-  QString base = QFileInfo(path).completeBaseName();
-  for (QChar& c : base)
-    if (!c.isLetterOrNumber()) c = '_';
-  if (base.isEmpty() || base.at(0).isDigit()) base.prepend("picture_");
-  return base;
-}
-
-QToolButton* menuButton(const QString& name, const QString& text, const QString& tip) {
-  auto* b = new QToolButton;
-  b->setObjectName(name);
-  b->setText(text);
-  b->setToolTip(tip);
-  b->setAutoRaise(true);
-  return b;
-}
-
-QAction* addTool(gfx::ToolRow* row, const char* name, const QString& text, const QString& tip) {
-  QAction* a = row->addAction(text);
-  a->setObjectName(name);
-  a->setToolTip(tip);
-  return a;
-}
-
-// color indices (0-15) -> RGB image
-QImage indexedImage(const c64::Bytes& px, int w, int h) {
-  QImage img(w, h, QImage::Format_RGB32);
-  for (int y = 0; y < h; ++y) {
-    auto* line = reinterpret_cast<QRgb*>(img.scanLine(y));
-    for (int x = 0; x < w; ++x) line[x] = gfx::c64Color(px[static_cast<std::size_t>(y * w + x)]).rgb();
-  }
-  return img;
-}
-
-std::vector<std::uint32_t> rgbPixels(const QImage& image) {
-  const QImage img = image.convertToFormat(QImage::Format_RGB32);
-  std::vector<std::uint32_t> out(static_cast<std::size_t>(img.width() * img.height()));
-  for (int y = 0; y < img.height(); ++y) {
-    const auto* line = reinterpret_cast<const QRgb*>(img.constScanLine(y));
-    for (int x = 0; x < img.width(); ++x) out[static_cast<std::size_t>(y * img.width() + x)] = line[x] & 0xFFFFFFu;
-  }
-  return out;
-}
-
 }  // namespace
-
-// ======================================================================= canvas
-
-BitmapCanvas::BitmapCanvas(QWidget* parent) : QWidget(parent) {
-  setMouseTracking(true);
-  setFocusPolicy(Qt::ClickFocus);
-  setObjectName("BitmapCanvas");
-}
-
-void BitmapCanvas::keyPressEvent(QKeyEvent* e) {
-  e->ignore();
-  emit keyTyped(e);
-  if (!e->isAccepted()) QWidget::keyPressEvent(e);
-}
-
-void BitmapCanvas::setImage(const QImage& image, int pixelWidth) {
-  const bool resized = image.size() != m_image.size();
-  m_image = image;
-  m_pixelWidth = std::max(1, pixelWidth);
-  if (resized) updateMinimum();
-  update();
-}
-
-void BitmapCanvas::setZoom(int zoom) {
-  m_zoom = std::clamp(zoom, 0, 16);
-  updateMinimum();
-  update();
-}
-
-void BitmapCanvas::updateMinimum() {
-  // a fixed zoom makes the canvas that big (the scroll area scrolls); Fit never goes below 1:1
-  const int z = std::max(1, m_zoom);
-  setMinimumSize(m_image.width() * z, m_image.height() * z);
-  updateGeometry();
-}
-
-double BitmapCanvas::scale() const {
-  if (m_image.isNull()) return 1;
-  if (m_zoom > 0) return m_zoom;
-  const double s = std::min(double(width()) / m_image.width(), double(height()) / m_image.height());
-  return std::max(1.0, std::floor(s));
-}
-
-void BitmapCanvas::setShowGrid(bool on) {
-  m_grid = on;
-  update();
-}
-
-void BitmapCanvas::setClashCells(const QVector<QPoint>& cells) {
-  m_clashes = cells;
-  update();
-}
-
-void BitmapCanvas::setShowClashes(bool on) {
-  m_showClashes = on;
-  update();
-}
-
-void BitmapCanvas::setSelection(const QRect& logical) {
-  m_selection = logical;
-  update();
-}
-
-QPoint BitmapCanvas::pixelCenter(int x, int y) const {
-  const double s = scale();
-  return QPoint(int((x * m_pixelWidth + m_pixelWidth / 2.0) * s), int((y + 0.5) * s));
-}
-
-QSize BitmapCanvas::sizeHint() const { return m_image.size() * std::max(2, m_zoom); }
-QSize BitmapCanvas::minimumSizeHint() const { return m_image.size() * std::max(1, m_zoom); }
-
-QPoint BitmapCanvas::pixelAt(const QPointF& pos, bool clamp) const {
-  const double s = scale();
-  int x = int(std::floor(pos.x() / s / m_pixelWidth));
-  int y = int(std::floor(pos.y() / s));
-  const int w = m_image.width() / m_pixelWidth, h = m_image.height();
-  if (clamp) return {std::clamp(x, 0, w - 1), std::clamp(y, 0, h - 1)};
-  if (x < 0 || y < 0 || x >= w || y >= h) return {-1, -1};
-  return {x, y};
-}
-
-void BitmapCanvas::paintEvent(QPaintEvent*) {
-  QPainter p(this);
-  p.fillRect(rect(), palette().window());
-  if (m_image.isNull()) return;
-  const double s = scale();
-  const QRectF target(0, 0, m_image.width() * s, m_image.height() * s);
-  p.drawImage(target, m_image);
-  if (m_grid && s >= 2) {
-    p.setPen(QColor(128, 128, 128, 110));
-    for (int x = 8; x < m_image.width(); x += 8) p.drawLine(QPointF(x * s, 0), QPointF(x * s, target.height()));
-    for (int y = 8; y < m_image.height(); y += 8) p.drawLine(QPointF(0, y * s), QPointF(target.width(), y * s));
-  }
-  if (m_showClashes && !m_clashes.isEmpty()) {
-    p.setPen(QPen(QColor(255, 40, 40), std::max(1.0, s / 2)));
-    p.setBrush(QColor(255, 0, 0, 60));
-    for (const QPoint& c : m_clashes) p.drawRect(QRectF(c.x() * 8 * s, c.y() * 8 * s, 8 * s, 8 * s));
-    p.setBrush(Qt::NoBrush);
-  }
-  if (!m_selection.isNull()) {
-    const QRectF r(m_selection.x() * m_pixelWidth * s, m_selection.y() * s, m_selection.width() * m_pixelWidth * s,
-                   m_selection.height() * s);
-    p.setPen(QPen(Qt::white, 1, Qt::SolidLine));
-    p.drawRect(r);
-    p.setPen(QPen(Qt::black, 1, Qt::DashLine));
-    p.drawRect(r);
-  }
-}
-
-void BitmapCanvas::mousePressEvent(QMouseEvent* e) {
-  if (m_button != Qt::NoButton) return;
-  const QPoint px = pixelAt(e->position(), false);
-  if (px.x() < 0) return;
-  m_button = e->button();
-  emit pressed(px, e->button());
-}
-
-void BitmapCanvas::mouseMoveEvent(QMouseEvent* e) {
-  if (m_button != Qt::NoButton) emit dragged(pixelAt(e->position(), true));
-  emit hovered(pixelAt(e->position(), false));
-}
-
-void BitmapCanvas::mouseReleaseEvent(QMouseEvent* e) {
-  if (e->button() != m_button) return;
-  m_button = Qt::NoButton;
-  emit released(pixelAt(e->position(), true), e->button());
-}
-
-void BitmapCanvas::leaveEvent(QEvent*) { emit hovered({-1, -1}); }
-
-// ======================================================================= editor
 
 BitmapEditor::BitmapEditor(QWidget* parent) : DocumentEditor(parent) {
   setObjectName("BitmapEditor");
   m_project = c64::GraphicScreenProject::createDefault();
+  createCanvas();
+  auto* center = new QWidget;
+  auto* layout = new QVBoxLayout(center);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->addWidget(createActionRow());
+  layout->addWidget(createToolRow());
+  layout->addWidget(m_scroll, 1);
+  layout->addWidget(m_status);
+  auto* outer = new QVBoxLayout(this);   // top bars (Live on Ultimate), then the editor
+  outer->setContentsMargins(0, 0, 0, 0);
+  outer->setSpacing(0);
+  setTopBarLayout(outer);
+  auto* root = new QHBoxLayout;
+  outer->addLayout(root, 1);
+  root->setContentsMargins(4, 4, 4, 4);
+  m_columns = new gfx::EditorColumns(createPenColumn(), center, createScreenColumn(), this);
+  m_columns->setObjectName("EditorColumns");
+  m_columns->setWidths(0, 220, 170);
+  m_columns->setWidths(1, 660, 330);
+  m_columns->setWidths(2, 260, 190);
+  root->addWidget(m_columns);
+  refreshAll();
+}
 
-  // ---- left: pen color, clashes, the C64 view
+// Left: pen color, clashes, the C64 view.
+QWidget* BitmapEditor::createPenColumn() {
   auto* left = new QWidget;
   auto* ll = new QVBoxLayout(left);
   ll->setContentsMargins(0, 0, 0, 0);
@@ -289,26 +123,28 @@ BitmapEditor::BitmapEditor(QWidget* parent) : DocumentEditor(parent) {
   m_c64View->setFixedSize(160, 100);
   m_c64View->setScaledContents(true);
   ll->addWidget(m_c64View);
+  return left;
+}
 
-  // ---- centre: actions, tools, canvas, status
-  auto* centre = new QWidget;
-  auto* cl = new QVBoxLayout(centre);
-  cl->setContentsMargins(0, 0, 0, 0);
-  auto* actions = new gfx::ToolRow(centre);
+QWidget* BitmapEditor::createActionRow() {
+  auto* actions = new gfx::ToolRow;
   actions->setObjectName("EditorToolRow");
-  auto* exportButton = menuButton("buttonExport", tr("Export…"), tr("Export the bitmap"));
+  auto* exportButton = gfx::menuButton("buttonExport", tr("Export…"), tr("Export the bitmap"));
   connect(exportButton, &QToolButton::clicked, this, &BitmapEditor::showExportMenu);
   actions->addWidget(exportButton);
-  auto* importButton = menuButton("buttonImport", tr("Import…"), tr("Import an image, a Koala or an Art Studio file"));
+  auto* importButton = gfx::menuButton("buttonImport", tr("Import…"), tr("Import an image, a Koala or an Art Studio file"));
   connect(importButton, &QToolButton::clicked, this, &BitmapEditor::showImportMenu);
   actions->addWidget(importButton);
-  auto* convertButton = menuButton("buttonConvertCharset", tr("Convert to Charset…"),
-                                   tr("Make a character screen and charset of this picture (identical cells share a character)"));
+  auto* convertButton =
+      gfx::menuButton("buttonConvertCharset", tr("Convert to Charset…"),
+                      tr("Make a character screen and charset of this picture (identical cells share a character)"));
   connect(convertButton, &QToolButton::clicked, this, &BitmapEditor::runConvertToCharset);
   actions->addWidget(convertButton);
-  cl->addWidget(actions);
+  return actions;
+}
 
-  auto* tools = new gfx::ToolRow(centre);
+QWidget* BitmapEditor::createToolRow() {
+  auto* tools = new gfx::ToolRow;
   tools->setObjectName("BitmapToolRow");
   m_toolGroup = new QActionGroup(this);
   const struct {
@@ -325,7 +161,7 @@ BitmapEditor::BitmapEditor(QWidget* parent) : DocumentEditor(parent) {
       {"toolSelect", tr("⬚ Select"), tr("Select an area for Copy and Paste (drag)"), Tool::Select},
   };
   for (const auto& t : toolList) {
-    QAction* a = addTool(tools, t.name, t.text, t.tip);
+    QAction* a = gfx::addTool(tools, t.name, t.text, t.tip);
     a->setCheckable(true);
     m_toolGroup->addAction(a);
     if (t.tool == Tool::Pencil) a->setChecked(true);
@@ -335,41 +171,41 @@ BitmapEditor::BitmapEditor(QWidget* parent) : DocumentEditor(parent) {
     });
   }
   tools->addSeparator();
-  connect(addTool(tools, "actionCopyItem", tr("Copy"), tr("Copy the selection (Edit > Copy, Cmd+C)")), &QAction::triggered, this,
-          &BitmapEditor::copyItem);
-  connect(addTool(tools, "actionPasteItem", tr("Paste"), tr("Paste at the selection (Edit > Paste, Cmd+V)")), &QAction::triggered,
-          this, &BitmapEditor::pasteItem);
-  connect(addTool(tools, "actionClear", tr("Clear"), tr("Fill everything (or the selection) with the background color")),
+  connect(gfx::addTool(tools, "actionCopyItem", tr("Copy"), tr("Copy the selection (Edit > Copy, Cmd+C)")), &QAction::triggered,
+          this, &BitmapEditor::copyItem);
+  connect(gfx::addTool(tools, "actionPasteItem", tr("Paste"), tr("Paste at the selection (Edit > Paste, Cmd+V)")),
+          &QAction::triggered, this, &BitmapEditor::pasteItem);
+  connect(gfx::addTool(tools, "actionClear", tr("Clear"), tr("Fill everything (or the selection) with the background color")),
           &QAction::triggered, this, &BitmapEditor::clearPicture);
   tools->addSeparator();
-  QAction* grid = addTool(tools, "actionShowGrid", tr("Grid"), tr("Show the 8x8 cell grid"));
+  QAction* grid = gfx::addTool(tools, "actionShowGrid", tr("Grid"), tr("Show the 8x8 cell grid"));
   grid->setCheckable(true);
   grid->setChecked(true);
-  QAction* clash = addTool(tools, "actionShowClashes", tr("Clashes"), tr("Outline cells with too many colors"));
+  QAction* clash = gfx::addTool(tools, "actionShowClashes", tr("Clashes"), tr("Outline cells with too many colors"));
   clash->setCheckable(true);
   clash->setChecked(true);
-  m_zoom = new QComboBox(centre);
+  m_zoom = new QComboBox;
   m_zoom->setObjectName("comboZoom");
   m_zoom->addItem(tr("Fit"), 0);
   for (int z : {1, 2, 3, 4, 6, 8}) m_zoom->addItem(tr("%1x").arg(z), z);
   m_zoom->setToolTip(tr("Zoom"));
   tools->addWidget(m_zoom);
-
-  m_canvas = new BitmapCanvas;
   connect(grid, &QAction::toggled, m_canvas, &BitmapCanvas::setShowGrid);
   connect(clash, &QAction::toggled, m_canvas, &BitmapCanvas::setShowClashes);
   connect(m_zoom, &QComboBox::currentIndexChanged, this, [this](int i) { m_canvas->setZoom(m_zoom->itemData(i).toInt()); });
-  m_scroll = new QScrollArea(centre);
+  return tools;
+}
+
+void BitmapEditor::createCanvas() {
+  m_canvas = new BitmapCanvas;
+  m_scroll = new QScrollArea;
   m_scroll->setObjectName("CanvasScroll");
   m_scroll->setWidget(m_canvas);
   m_scroll->setWidgetResizable(true);
   m_scroll->setFrameShape(QFrame::NoFrame);
-  cl->addWidget(tools);
-  cl->addWidget(m_scroll, 1);
-  m_status = new QLabel(centre);
+  m_status = new QLabel;
   m_status->setObjectName("EditorStatus");
   m_status->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-  cl->addWidget(m_status);
   connect(m_canvas, &BitmapCanvas::pressed, this, &BitmapEditor::onPressed);
   connect(m_canvas, &BitmapCanvas::dragged, this, &BitmapEditor::onDragged);
   connect(m_canvas, &BitmapCanvas::released, this, &BitmapEditor::onReleased);
@@ -384,8 +220,10 @@ BitmapEditor::BitmapEditor(QWidget* parent) : DocumentEditor(parent) {
     m_floatBase.clear();
     m_floatBlock.clear();
   });
+}
 
-  // ---- right: mode, screen colors, size
+// Right: mode, screen colors, size.
+QWidget* BitmapEditor::createScreenColumn() {
   auto* right = new QWidget;
   auto* rl = new QVBoxLayout(right);
   rl->setContentsMargins(0, 0, 0, 0);
@@ -418,21 +256,7 @@ BitmapEditor::BitmapEditor(QWidget* parent) : DocumentEditor(parent) {
   rl->addSpacing(8);
   rl->addWidget(m_sizeLabel);
   rl->addStretch(1);
-
-  auto* outer = new QVBoxLayout(this);   // top bars (Live on Ultimate), then the editor
-  outer->setContentsMargins(0, 0, 0, 0);
-  outer->setSpacing(0);
-  setTopBarLayout(outer);
-  auto* root = new QHBoxLayout;
-  outer->addLayout(root, 1);
-  root->setContentsMargins(4, 4, 4, 4);
-  m_columns = new gfx::EditorColumns(left, centre, right, this);
-  m_columns->setObjectName("EditorColumns");
-  m_columns->setWidths(0, 220, 170);
-  m_columns->setWidths(1, 660, 330);
-  m_columns->setWidths(2, 260, 190);
-  root->addWidget(m_columns);
-  refreshAll();
+  return right;
 }
 
 QAction* BitmapEditor::action(const QString& objectName) const { return findChild<QAction*>(objectName); }
@@ -442,7 +266,7 @@ bool BitmapEditor::loadFile(const QString& path, QString* error) {
   QFile f(path);
   if (f.exists()) {
     c64::Bytes raw;
-    if (!readBytes(path, raw)) {
+    if (!readFileBytes(path, raw)) {
       if (error) *error = tr("Could not read %1").arg(path);
       return false;
     }
@@ -542,7 +366,7 @@ void BitmapEditor::refreshAll() {
                         : tr("%n cell(s) with too many colors (outlined in red).", nullptr, static_cast<int>(m_clashes.size())));
   if (auto* fix = findChild<QToolButton*>("buttonFixClashes")) fix->setEnabled(!m_clashes.empty());
   m_c64View->setPixmap(QPixmap::fromImage(
-      indexedImage(c64::renderBitmap(conversion.data), conversion.data.cellsWide * 8, conversion.data.cellsHigh * 8)));
+      gfx::indexedImage(c64::renderBitmap(conversion.data), conversion.data.cellsWide * 8, conversion.data.cellsHigh * 8)));
   setPenColor(m_pen);
   m_canvas->setSelection(m_selection);
   refreshCanvas();
@@ -550,7 +374,7 @@ void BitmapEditor::refreshAll() {
 }
 
 void BitmapEditor::updateStatus(QPoint hover) {
-  QString s = tr("pen: %1 (%2)").arg(m_pen).arg(tr(kColorNames[m_pen & 15]));
+  QString s = tr("pen: %1 (%2)").arg(m_pen).arg(gfx::c64ColorName(m_pen));
   if (hover.x() >= 0) {
     const int c = m_project.logicalPixel(hover.x(), hover.y());
     const int cw = isMulticolor() ? 4 : 8;
@@ -880,7 +704,7 @@ void BitmapEditor::importImage(const QImage& source, Scaling scaling, bool multi
   modify(tr("Import image"), [&] {
     std::uint8_t bg = 0;
     const c64::Palette pal = c64::Palette::c64();
-    c64::Bytes px = c64::quantizeImage(rgbPixels(scaled), 320, 200, {multicolor, dither, background}, pal, &bg);
+    c64::Bytes px = c64::quantizeImage(gfx::rgbPixels(scaled), 320, 200, {multicolor, dither, background}, pal, &bg);
     m_project.mode = multicolor ? c64::GraphicMode::MulticolorBitmap : c64::GraphicMode::HiresBitmap;
     m_project.multicolorFlag = multicolor;
     m_project.offsetX = m_project.offsetY = 0;
@@ -927,8 +751,8 @@ bool BitmapEditor::convertedData(c64::C64Bitmap& out, QString* error) const {
 bool BitmapEditor::exportKickAsm(const QString& path, QString* error) {
   c64::C64Bitmap b;
   if (!convertedData(b, error)) return false;
-  const std::string s =
-      "// " + QFileInfo(filePath()).fileName().toStdString() + "\n" + c64::bitmapKickAsm(b, labelPrefix(path).toStdString());
+  const std::string s = "// " + QFileInfo(filePath()).fileName().toStdString() + "\n" +
+                        c64::bitmapKickAsm(b, labelForFile(path, "picture_").toStdString());
   return writeFileBytes(path, QByteArray::fromStdString(s), error);
 }
 
@@ -988,7 +812,7 @@ bool BitmapEditor::exportPng(const QString& path, QString* error) {
 
 bool BitmapEditor::importC64File(const QString& path, QString* error) {
   c64::Bytes raw;
-  if (!readBytes(path, raw)) {
+  if (!readFileBytes(path, raw)) {
     if (error) *error = tr("Could not read %1").arg(path);
     return false;
   }
@@ -1010,8 +834,8 @@ bool BitmapEditor::importC64File(const QString& path, QString* error) {
 }
 
 void BitmapEditor::writeExportTarget(const QString& path, QString* error) {
-  const QString ext = QFileInfo(path).suffix().toLower();
-  if (ext == "asm" || ext == "s" || ext == "inc") exportKickAsm(path, error);
+  const QString ext = filetypes::suffixOf(path);
+  if (filetypes::isAssemblerExport(path)) exportKickAsm(path, error);
   else if (ext == "kla" || ext == "koa") exportKoala(path, error);
   else if (ext == "art") exportArtStudio(path, error);
   else if (ext == "png") exportPng(path, error);
@@ -1121,59 +945,4 @@ void BitmapEditor::runConvertToCharset() {
     return;
   }
   emit openRequested(path);
-}
-
-// ======================================================================= import dialog
-
-ImportImageDialog::ImportImageDialog(const QImage& source, bool multicolor, QWidget* parent) : QDialog(parent), m_source(source) {
-  setWindowTitle(tr("Import Image"));
-  setObjectName("ImportImageDialog");
-  auto* layout = new QHBoxLayout(this);
-  auto* form = new QFormLayout;
-  m_mode = new QComboBox;
-  m_mode->setObjectName("comboImportMode");
-  m_mode->addItems({tr("Hires (2 colors per cell)"), tr("Multicolor (4 colors per cell)")});
-  m_mode->setCurrentIndex(multicolor ? 1 : 0);
-  form->addRow(tr("Mode:"), m_mode);
-  m_scaling = new QComboBox;
-  m_scaling->setObjectName("comboScaling");
-  m_scaling->addItems({tr("Fit (black borders)"), tr("Fill (crop the edges)"), tr("Stretch")});
-  form->addRow(tr("Size:"), m_scaling);
-  m_dither = new QCheckBox(tr("Dither (ordered)"));
-  m_dither->setObjectName("checkDither");
-  form->addRow(QString(), m_dither);
-  m_background = new QComboBox;
-  m_background->setObjectName("comboBackground");
-  m_background->addItem(tr("Automatic (most used)"), -1);
-  for (int i = 0; i < 16; ++i) m_background->addItem(QString("%1 %2").arg(i).arg(tr(kColorNames[i])), i);
-  form->addRow(tr("Background:"), m_background);
-  auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-  connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
-  connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-  auto* leftBox = new QVBoxLayout;
-  leftBox->addLayout(form);
-  leftBox->addStretch(1);
-  leftBox->addWidget(buttons);
-  layout->addLayout(leftBox);
-  m_preview = new QLabel;
-  m_preview->setObjectName("ImportPreview");
-  m_preview->setFixedSize(640, 400);
-  m_preview->setScaledContents(true);
-  layout->addWidget(m_preview);
-  for (QComboBox* c : {m_mode, m_scaling, m_background})
-    connect(c, &QComboBox::currentIndexChanged, this, &ImportImageDialog::updatePreview);
-  connect(m_dither, &QCheckBox::toggled, this, &ImportImageDialog::updatePreview);
-  updatePreview();
-}
-
-BitmapEditor::Scaling ImportImageDialog::scaling() const { return static_cast<BitmapEditor::Scaling>(m_scaling->currentIndex()); }
-bool ImportImageDialog::multicolor() const { return m_mode->currentIndex() == 1; }
-bool ImportImageDialog::dither() const { return m_dither->isChecked(); }
-int ImportImageDialog::background() const { return m_background->currentData().toInt(); }
-
-void ImportImageDialog::updatePreview() {
-  const QImage scaled = BitmapEditor::scaleForImport(m_source, scaling(), {320, 200});
-  const c64::Bytes px =
-      c64::quantizeImage(rgbPixels(scaled), 320, 200, {multicolor(), dither(), background()}, c64::Palette::c64());
-  m_preview->setPixmap(QPixmap::fromImage(indexedImage(px, 320, 200)));
 }

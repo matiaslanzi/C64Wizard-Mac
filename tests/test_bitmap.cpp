@@ -103,12 +103,12 @@ TEST(Bitmap, FixClashesKeepsTheMostUsedColors) {
   auto p = GraphicScreenProject::createDefault(GraphicMode::HiresBitmap);
   fillCell(p, 0, 0, 1);              // white
   for (int x = 0; x < 8; ++x) p.setPixel(x, 0, 0);   // a black line
-  p.setPixel(3, 3, 15);              // one light grey pixel: the third color
+  p.setPixel(3, 3, 15);              // one light gray pixel: the third color
   p.setPixel(5, 5, 99);              // not a C64 color
   EXPECT_EQ(findClashes(p).size(), 1u);
   EXPECT_EQ(fixClashes(p, false), 1);
   EXPECT_TRUE(findClashes(p).empty());
-  EXPECT_EQ(p.pixel(3, 3), 1);   // light grey -> white (nearer than black)
+  EXPECT_EQ(p.pixel(3, 3), 1);   // light gray -> white (nearer than black)
   EXPECT_LT(p.pixel(5, 5), 16);
   EXPECT_EQ(p.pixel(0, 0), 0);
 }

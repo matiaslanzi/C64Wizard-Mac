@@ -150,7 +150,7 @@ public:
                         std::string* error = nullptr);
   // A REL file of records of recordLength bytes (1-254). `records` is the records one after
   // another (the last one padded with zeros); empty makes one empty record ($FF, then zeros,
-  // as the drive initialises them). Laid out like the drive's DOS does it.
+  // as the drive initializes them). Laid out like the drive's DOS does it.
   bool writeRelFile(const Bytes& name, int recordLength, const Bytes& records, std::string* error = nullptr);
   std::optional<RelLayout> relLayout(const DirEntry& entry) const;
   static Bytes emptyRecords(int recordLength, std::size_t count);

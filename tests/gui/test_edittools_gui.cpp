@@ -8,6 +8,7 @@
 #include "MainWindow.hpp"
 #include "Preferences.hpp"
 #include "ThemeManager.hpp"
+#include "AppSettings.hpp"
 
 #include <QAction>
 #include <QApplication>
@@ -483,9 +484,9 @@ void EditToolsGuiTests::formatOnSaveAndPreferences() {
     p.accept();
   }
   QCOMPARE(QSettings().value("asmFormat/codeColumn").toInt(), 10);
-  QCOMPARE(EditTools::formatOptions().commentColumn, 0);
-  QCOMPARE(EditTools::formatOptions().mnemonicCase, c64::kickass::MnemonicCase::Lower);
-  QVERIFY(EditTools::formatOnSaveSetting());
+  QCOMPARE(settings::asmFormat().commentColumn, 0);
+  QCOMPARE(settings::asmFormat().mnemonicCase, c64::kickass::MnemonicCase::Lower);
+  QVERIFY(settings::asmFormatOnSave());
   MainWindow w;
   w.show();
   const QString path = file("main.asm", "start: LDA #1 // one\n RTS");
@@ -508,7 +509,8 @@ void EditToolsGuiTests::optionClickOpensLinks() {
   branding::urlOpener() = [&opened](const QUrl& u) { opened << u; };
   MainWindow w;
   w.show();
-  CodeEditor* as = w.openFile(file("links.asm", "  sta $d020   // https://theweb.dk/KickAssembler\n  lda #$10\nloop: lax $fb\n  // lda in a comment\n"));
+  CodeEditor* as = w.openFile(
+      file("links.asm", "  sta $d020   // https://theweb.dk/KickAssembler\n  lda #$10\nloop: lax $fb\n  // lda in a comment\n"));
   QVERIFY(as);
   // the middle of the character at a column of a line, in viewport coordinates
   auto pointAt = [](CodeEditor* e, int line, int column) {
@@ -561,7 +563,7 @@ void EditToolsGuiTests::basicShowsLikeTheC64() {
   const QString path = file("show.bas", "10 print \"hi\":poke 53280,0\n20 rem Ab {clr}\n30 PRINT\n");
   CodeEditor* bas = w.openFile(path);
   QVERIFY(bas);
-  QVERIFY(CodeEditor::basicUppercaseSetting());
+  QVERIFY(settings::basicUppercase());
   QVERIFY(bas->basicUppercase());
   // the text is as in the file; lowercase letters are drawn in uppercase
   QCOMPARE(lineText(bas, 0), QString("10 print \"hi\":poke 53280,0"));

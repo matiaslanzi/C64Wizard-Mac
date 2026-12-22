@@ -1,10 +1,13 @@
 // The Edit menu's source tools (see EditTools.hpp).
 
 #include "EditTools.hpp"
-#include "Keybindings.hpp"
-#include "ThemeManager.hpp"
 
+#include "AppSettings.hpp"
 #include "CodeEditor.hpp"
+#include "FileTypes.hpp"
+#include "Keybindings.hpp"
+#include "QtConversions.hpp"
+#include "ThemeManager.hpp"
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
@@ -23,13 +26,13 @@
 
 namespace {
 std::string str(const QString& s) { return s.toStdString(); }
-QString qs(const std::string& s) { return QString::fromStdString(s); }
 }  // namespace
 
 SourceKind sourceKind(const QString& path) {
-  const QString suffix = QFileInfo(path).suffix().toLower();
-  if (suffix == "bas") return SourceKind::Basic;
-  if (QStringList{"asm", "s", "inc", "a", "lib", "src"}.contains(suffix)) return SourceKind::Asm;
+  if (filetypes::isBasic(path)) return SourceKind::Basic;
+  const QString suffix = filetypes::suffixOf(path);
+  // .lib and .src are assembler text too, though not files Kick Assembler builds
+  if (filetypes::isAssembler(path) || suffix == "lib" || suffix == "src") return SourceKind::Asm;
   return SourceKind::Text;
 }
 
@@ -341,22 +344,7 @@ void EditTools::applyText(const std::function<std::string(const std::string&)>& 
   if (showStatus) showStatus(changed ? done : tr("Nothing to change"));
 }
 
-c64::kickass::FormatOptions EditTools::formatOptions() {
-  QSettings s;
-  c64::kickass::FormatOptions o;
-  o.useTabs = s.value("asmFormat/useTabs", false).toBool();
-  o.codeColumn = s.value("asmFormat/codeColumn", 8).toInt();
-  o.blockIndent = s.value("asmFormat/blockIndent", 2).toInt();
-  o.commentColumn = s.value("asmFormat/commentColumn", 40).toInt();
-  o.mnemonicCase = s.value("asmFormat/lowercaseMnemonics", false).toBool() ? c64::kickass::MnemonicCase::Lower
-                                                                           : c64::kickass::MnemonicCase::Keep;
-  o.tabWidth = 4;   // the editors' tab width
-  return o;
-}
-
-bool EditTools::formatOnSaveSetting() { return QSettings().value("asmFormat/onSave", false).toBool(); }
-
-QString EditTools::indentUnit() { return formatOptions().useTabs ? QString("\t") : QString(4, ' '); }
+QString EditTools::indentUnit() { return settings::asmFormat().useTabs ? QString("\t") : QString(4, ' '); }
 
 // ---- BASIC --------------------------------------------------------------------------------------
 
@@ -512,15 +500,15 @@ void EditTools::doReindent() {
   // the whole file is formatted (blocks above the selection set its indentation); only the
   // selected lines are replaced
   const Lines l = selectedLines(ed, true);
-  const auto all = c64::splitLines(c64::kickass::format(str(ed->toPlainText()), formatOptions()));
+  const auto all = c64::splitLines(c64::kickass::format(str(ed->toPlainText()), settings::asmFormat()));
   std::vector<std::string> part(all.begin() + l.first, all.begin() + std::min<int>(l.last + 1, static_cast<int>(all.size())));
   const bool changed = replaceLines(ed, l.first, l.last, qs(c64::joinLines(part)));
   if (showStatus) showStatus(changed ? tr("Re-indented %n line(s)", nullptr, l.last - l.first + 1) : tr("Already indented"));
 }
 
 void EditTools::formatOnSave(CodeEditor* ed) {
-  if (!ed || sourceKind(ed->filePath()) != SourceKind::Asm || !formatOnSaveSetting()) return;
-  replaceLines(ed, 0, ed->blockCount() - 1, qs(c64::kickass::format(str(ed->toPlainText()), formatOptions())));
+  if (!ed || sourceKind(ed->filePath()) != SourceKind::Asm || !settings::asmFormatOnSave()) return;
+  replaceLines(ed, 0, ed->blockCount() - 1, qs(c64::kickass::format(str(ed->toPlainText()), settings::asmFormat())));
 }
 
 void EditTools::doConvertNumbers(c64::kickass::NumberBase base) {

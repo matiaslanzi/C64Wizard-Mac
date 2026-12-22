@@ -12,6 +12,8 @@
 class CodeEditor;
 class QCheckBox;
 class QComboBox;
+class QFormLayout;
+class QLayout;
 class QLabel;
 class QListWidget;
 class QPushButton;
@@ -48,6 +50,13 @@ public:
   std::function<void(const QString& message)> showError;
 
 private:
+  void createDialogs();
+  QPushButton* createButton(const char* name, const QString& text);
+  QFormLayout* createAppearanceRows();
+  QLayout* createSchemeColumn();
+  QLayout* createColorColumn();
+  QLayout* createPreviewColumn();
+  void connectControls();
   void reload(const QString& select);
   void selectionChanged();
   void roleChanged();

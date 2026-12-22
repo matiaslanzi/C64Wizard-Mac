@@ -3,7 +3,8 @@
 #include "RelEditor.hpp"
 
 #include "HexView.hpp"
-#include "MediaEditor.hpp"
+#include "PetsciiFont.hpp"
+#include "QtConversions.hpp"
 
 #include "c64core/Media.hpp"
 
@@ -25,9 +26,6 @@
 #include <QVBoxLayout>
 
 namespace {
-QByteArray toQBytes(const c64::Bytes& b) {
-  return QByteArray(reinterpret_cast<const char*>(b.data()), static_cast<qsizetype>(b.size()));
-}
 constexpr int kPreview = 16;   // bytes shown in the list
 }  // namespace
 
@@ -218,7 +216,7 @@ bool RelRecordDialog::importFile(const QString& path, QString* error) {
 
 bool RelRecordDialog::exportFile(const QString& path, QString* error) const {
   QFile f(path);
-  if (!f.open(QIODevice::WriteOnly) || f.write(toQBytes(m_records)) != static_cast<qint64>(m_records.size())) {
+  if (!f.open(QIODevice::WriteOnly) || f.write(toQByteArray(m_records)) != static_cast<qint64>(m_records.size())) {
     if (error) *error = tr("Could not write %1").arg(path);
     return false;
   }
@@ -263,8 +261,7 @@ void RelRecordDialog::refreshRow(int index) {
     text += (b >= 0x20 && b < 0x60) ? QChar(b) : (b >= 0xc1 && b <= 0xda) ? QChar(b - 0x80) : QChar('.');
   const auto& font = PetsciiFont::instance();
   if (font.isValid()) {
-    item->setData(2, Qt::DecorationRole,
-                  QPixmap::fromImage(font.render(head, QColor(0x6C, 0x5E, 0xB5), QColor(0x35, 0x28, 0x79))));
+    item->setData(2, Qt::DecorationRole, QPixmap::fromImage(font.render(head, c64listing::kText, c64listing::kBackground)));
     item->setData(2, Qt::AccessibleTextRole, text);
   } else {
     item->setText(2, text);
@@ -275,6 +272,6 @@ void RelRecordDialog::refreshRow(int index) {
 
 void RelRecordDialog::showRecord(int index) {
   m_loading = true;
-  m_view->setData(toQBytes(record(index)));
+  m_view->setData(toQByteArray(record(index)));
   m_loading = false;
 }

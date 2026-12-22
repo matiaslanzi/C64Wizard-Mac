@@ -3,12 +3,12 @@
 #include "HexView.hpp"
 
 #include "CharsetEditor.hpp"
-#include "MediaEditor.hpp"
+#include "PetsciiFont.hpp"
+#include "UiStyle.hpp"
 
 #include <QApplication>
 #include <QClipboard>
 #include <QContextMenuEvent>
-#include <QFontDatabase>
 #include <QKeyEvent>
 #include <QMimeData>
 #include <QPainter>
@@ -71,10 +71,7 @@ private:
 
 HexView::HexView(QWidget* parent) : QAbstractScrollArea(parent) {
   setObjectName("HexView");
-  QFont f = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-  f.setFamily("Menlo");
-  f.setPointSize(12);
-  setFont(f);
+  setFont(uistyle::monospace(12));
   setFocusPolicy(Qt::StrongFocus);
   viewport()->setCursor(Qt::IBeamCursor);
   const c64::Bytes rom = CharsetEditor::characterRom();
@@ -294,7 +291,7 @@ void HexView::paintEvent(QPaintEvent*) {
         p.fillRect(tr.adjusted(0, 1, 0, -1), header);
       }
       if (i >= selStart && i < selEnd) {
-        // a selection run joins neighbouring bytes (but not across the 8-byte gap)
+        // a selection run joins neighboring bytes (but not across the 8-byte gap)
         QRect h = hr;
         if (col % 8 == 7 || i + 1 >= selEnd) h.setRight(hexX(col) + dx + 2 * m_charWidth + 1);
         if (col % 8 == 0 || i == selStart) h.setLeft(hexX(col) + dx - 1);

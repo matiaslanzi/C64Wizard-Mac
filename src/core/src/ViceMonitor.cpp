@@ -188,7 +188,7 @@ Bytes encodeResponse(const Response& r) {
 void ResponseDecoder::feed(const std::uint8_t* data, std::size_t size) { m_buffer.insert(m_buffer.end(), data, data + size); }
 
 std::optional<Response> ResponseDecoder::next() {
-  // resynchronise on STX
+  // resynchronize on STX
   while (!m_buffer.empty() && m_buffer.front() != kStx) {
     m_buffer.pop_front();
     ++m_skipped;

@@ -2,6 +2,8 @@
 
 #include "TapeView.hpp"
 
+#include "UiStyle.hpp"
+
 #include <QHelpEvent>
 #include <QMouseEvent>
 #include <QPainter>
@@ -30,7 +32,7 @@ QSize TapeMap::sizeHint() const { return {300, kHistTop + kHistHeight + 18}; }
 
 QColor TapeMap::colorFor(const c64::TapeBlock& b) {
   using K = c64::TapeBlock::Kind;
-  if (!b.ok()) return QColor(0xe0, 0x3a, 0x3a);
+  if (!b.ok()) return uistyle::damagedColor();
   switch (b.kind) {
     case K::Header:
       return QColor(0xe0, 0xc3, 0x41);

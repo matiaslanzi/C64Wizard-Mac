@@ -3,6 +3,7 @@
 #include "FindInProject.hpp"
 
 #include "CodeEditor.hpp"
+#include "FileTypes.hpp"
 
 #include <QApplication>
 #include <QComboBox>
@@ -233,7 +234,7 @@ QStringList FindInProject::filesFor(Scope s) const {
   QStringList out;
   for (const QString& f : raw) {
     const QString abs = QFileInfo(f).absoluteFilePath();
-    if (!search::isSearchableSuffix(abs) || !matchesFilter(abs, filters) || out.contains(abs)) continue;
+    if (!filetypes::isSearchable(abs) || !matchesFilter(abs, filters) || out.contains(abs)) continue;
     out << abs;
   }
   std::sort(out.begin(), out.end());
@@ -334,7 +335,6 @@ void FindInProject::finish(bool stopped) {
   m_stopButton->setEnabled(false);
   updateStatus();
   updatePreview();
-  emit searchFinished();
 }
 
 void FindInProject::addResult(const FileResult& r) {

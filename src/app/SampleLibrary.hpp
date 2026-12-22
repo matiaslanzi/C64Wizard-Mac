@@ -22,7 +22,9 @@ class QPushButton;
 
 namespace samplelibrary {
 
-// "library/copy": copy samples and lessons to folder() instead of opening them in place.
+// "library/copy": copy samples and lessons to folder() instead of opening them in place. The
+// preference alone, and with the tests' override (overriddenByEnvironment).
+bool copyPreference();
 bool copyEnabled();
 // "library/folder": the folder the copies go in; Documents when not set.
 QString folder();
@@ -45,8 +47,6 @@ public:
   bool copy() const;
   QString chosenFolder() const;
   void setValues(bool copy, const QString& folder);
-  QCheckBox* copyBox() const { return m_copy; }
-  QLineEdit* folderEdit() const { return m_folder; }
 
 private:
   void updateEnabled();

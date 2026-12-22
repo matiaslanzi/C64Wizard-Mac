@@ -1,20 +1,21 @@
 // Widgets shared by the graphics editors (see GraphicsWidgets.hpp).
 
 #include "GraphicsWidgets.hpp"
-#include <QHash>
-#include <QSaveFile>
+
 #include "c64core/Gif.hpp"
 
+#include <QAction>
 #include <QButtonGroup>
 #include <QCursor>
-#include <QAction>
 #include <QFrame>
 #include <QGridLayout>
+#include <QHash>
 #include <QHBoxLayout>
-#include <QLayout>
 #include <QKeyEvent>
+#include <QLayout>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QSaveFile>
 #include <QScrollBar>
 #include <QToolButton>
 
@@ -80,6 +81,35 @@ const QVector<QColor>& c64Colors() {
 }
 
 QColor c64Color(int index) { return c64Colors()[index & 15]; }
+
+QString c64ColorName(int index) {
+  static const QStringList names{QObject::tr("black"),     QObject::tr("white"),       QObject::tr("red"),
+                                 QObject::tr("cyan"),      QObject::tr("purple"),      QObject::tr("green"),
+                                 QObject::tr("blue"),      QObject::tr("yellow"),      QObject::tr("orange"),
+                                 QObject::tr("brown"),     QObject::tr("light red"),   QObject::tr("dark gray"),
+                                 QObject::tr("gray"),      QObject::tr("light green"), QObject::tr("light blue"),
+                                 QObject::tr("light gray")};
+  return names[index & 15];
+}
+
+QImage indexedImage(const c64::Bytes& px, int w, int h) {
+  QImage img(w, h, QImage::Format_RGB32);
+  for (int y = 0; y < h; ++y) {
+    auto* line = reinterpret_cast<QRgb*>(img.scanLine(y));
+    for (int x = 0; x < w; ++x) line[x] = gfx::c64Color(px[static_cast<std::size_t>(y * w + x)]).rgb();
+  }
+  return img;
+}
+
+std::vector<std::uint32_t> rgbPixels(const QImage& image) {
+  const QImage img = image.convertToFormat(QImage::Format_RGB32);
+  std::vector<std::uint32_t> out(static_cast<std::size_t>(img.width() * img.height()));
+  for (int y = 0; y < img.height(); ++y) {
+    const auto* line = reinterpret_cast<const QRgb*>(img.constScanLine(y));
+    for (int x = 0; x < img.width(); ++x) out[static_cast<std::size_t>(y * img.width() + x)] = line[x] & 0xFFFFFFu;
+  }
+  return out;
+}
 
 QVector<QColor> toColors(const c64::Palette& palette) {
   QVector<QColor> v;
@@ -220,16 +250,6 @@ void ColorSlots::setPaletteColors(const QVector<QColor>& colors) {
   m_colors = colors.isEmpty() ? c64Colors() : colors;
   rebuild();
   setPen(m_pen);
-}
-
-void ColorSlots::setSlotColor(int pixelValue, int color) {
-  for (int i = 0; i < m_slots.size(); ++i)
-    if (m_slots[i].pixelValue == pixelValue) {
-      m_slots[i].color = color;
-      QPixmap swatch(28, 18);
-      swatch.fill(colorFor(color));
-      m_buttons[i]->setIcon(swatch);
-    }
 }
 
 void ColorSlots::setPen(int pixelValue) {
@@ -775,8 +795,8 @@ QSize GridScrollArea::minimumSizeHint() const { return {m_grid->minimumSizeHint(
 
 // ======================================================================= EditorColumns
 
-EditorColumns::EditorColumns(QWidget* left, QWidget* centre, QWidget* right, QWidget* parent)
-    : QWidget(parent), m_columns{left, centre, right} {
+EditorColumns::EditorColumns(QWidget* left, QWidget* center, QWidget* right, QWidget* parent)
+    : QWidget(parent), m_columns{left, center, right} {
   for (QWidget* w : m_columns) w->setParent(this);
 }
 
@@ -836,7 +856,7 @@ void EditorColumns::arrange() {
       w[2] -= take - t0;
       over -= take;
     }
-    // then the centre, down to its minimum
+    // then the center, down to its minimum
     if (over > 0) w[1] = std::max(mn[1], w[1] - over);
   }
   int x = 0;
@@ -932,6 +952,22 @@ void ToolRow::addSeparator() {
   line->setFrameShadow(QFrame::Sunken);
   line->setFixedSize(8, 20);
   layout()->addWidget(line);
+}
+
+QToolButton* menuButton(const QString& name, const QString& text, const QString& tip) {
+  auto* b = new QToolButton;
+  b->setObjectName(name);
+  b->setText(text);
+  b->setToolTip(tip);
+  b->setAutoRaise(true);
+  return b;
+}
+
+QAction* addTool(ToolRow* row, const QString& name, const QString& text, const QString& tip) {
+  QAction* a = row->addAction(text);
+  a->setObjectName(name);
+  a->setToolTip(tip);
+  return a;
 }
 
 }  // namespace gfx

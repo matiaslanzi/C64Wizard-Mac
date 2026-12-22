@@ -18,6 +18,7 @@ Coverage notes used in the checklist:
 
 ```
 src/core/    c64::core: no Qt. File formats, machines, tools, debug protocols
+src/core/data/       the original source templates and the built-in color schemes, compiled in
 src/app/     the Qt 6 Widgets app (C64Wizard.app)
 src/app/help/        in-app help pages (Markdown, bundled as resources)
 src/app/resources/   icon and splash artwork
@@ -43,30 +44,32 @@ cmake/       helper scripts
 | `Bitmap.hpp` | `.graphicscreen`, VIC-II conversion, clashes, Koala and Art Studio, image import |
 | `Gif.hpp`, `C64Font.hpp` | GIF89a encoder; a TrueType font made from the character ROM |
 | `Media.hpp`, `Gcr.hpp`, `Tape.hpp` | D64/D71/D81, T64, G64 (GCR), REL, TAP read and write |
-| `Machine.hpp` | machines and models, VICE arguments, starters, character ROMs from VICE |
+| `Machine.hpp` | machines and models, VICE arguments, character ROMs from VICE |
 | `Toolchain.hpp` | Kick Assembler and petcat builds, error parsing |
 | `SourceLinks.hpp` | web and memory addresses in source lines, for Option-click |
 | `SourceTools.hpp` | BASIC renumber and tidy tools, assembler re-indent and other source tools |
 | `DebugInfo.hpp`, `DebugTools.hpp`, `Disassembler.hpp` | `.dbg`/`.vs` labels and lines, conditions, watch formats, 6502 disassembly |
 | `ViceMonitor.hpp` | the VICE binary monitor protocol |
 | `RetroDebugger.hpp` | C64 65XE NES Debugger (Retro Debugger) launch and settings files |
-| `Theme.hpp` | color schemes |
+| `Theme.hpp` | color schemes (the built-in ones: `src/core/data/schemes/`) |
+| `Templates.hpp` | the sources New Project and New File start from |
 | `HardwareTest.hpp` | hardware test files (`*.hwtest.json`): steps, byte masks, screen text, JUnit XML |
 
 ### App (`src/app/`)
 
 | Area | Main classes |
 |---|---|
-| Window, projects, menus | `MainWindow` (the largest file), `ProjectWindows.cpp` (one window per project, the Window menu), `ProjectFiles.cpp` (Open in Finder, Rename and Delete in the Project panel), `EmptyStateLabel` (the empty-window hints), `ToolbarIcons` (the colored debug icons), `Preferences`/`ToolPaths`, `SetupWizard`, `Branding` |
+| Window, projects, menus | `MainWindow`, one file per area: `MainWindowMenus`, `Project`, `Tabs`, `Build`, `Run`, `Debug`, `Breakpoints`, `Samples`, `Ultimate`; `NewFile` (New File's types), `ProjectWindows.cpp` (one window per project, the Window menu), `ProjectFiles.cpp` (Open in Finder, Rename and Delete in the Project panel), `EmptyStateLabel` (the empty-window hints), `ToolbarIcons` (the colored debug icons), `Preferences`, `ToolPaths` (where the tools are), `SetupWizard`, `Branding` |
+| Shared by all | `FileTypes` (extensions, dialog filters), `AppSettings` (setting keys and defaults), `UiStyle` (fonts, status colors), `QtConversions` |
 | Source editing | `CodeEditor` (with the minimap), `FindBar`, `FindInProject`, `TextSearch`, `EditTools` |
 | Keyboard shortcuts | `Keybindings` (the menu commands' defaults, the user's changes, `KeybindingsPage` in `Preferences`) |
 | Debugging (VICE) | `ViceConnection`, `DebugSession` (`DebugSession.cpp`), `DebugDocks`, `DebugViews` |
 | Debugging (Retro Debugger) | `RetroDebuggerLink` (its own WebSocket framing), `DebugSessionRetro.cpp` |
-| Graphics | `DocumentEditor` → `GraphicsEditor` → `SpriteEditor` (+ `SpriteLayers.cpp`), `CharsetEditor`; `CellEditor` → `CharScreenEditor`, `MapEditor`; `BitmapEditor`; `GraphicsWidgets` (canvases, drawing) |
-| Media | `MediaEditor` (disks, T64), `TapeView` (TAP), `RelEditor` |
+| Graphics | `DocumentEditor` → `GraphicsEditor` → `SpriteEditor` (+ `SpriteLayers.cpp`), `CharsetEditor`; `CellEditor` → `CharScreenEditor`, `MapEditor`; `BitmapEditor` (+ `BitmapCanvas`, `ImportImageDialog`); `GraphicsWidgets` (canvases, drawing) |
+| Media | `MediaEditor` (disks, T64; + `DirectoryList`, `SectorMap`, `PetsciiFont`), `TapeView` (TAP), `RelEditor` |
 | Bytes | `ByteEditor`, `HexView`, `ByteOps` |
-| Look and help | `ThemeManager`, `ThemesPage`, `HelpWindow`, `Tutorials`, `SampleLibrary` (where samples and lessons open) |
-| Ultimate (REST API) | `UltimateClient` (queue, timeouts, errors, the API's doc notes at the top), `UltimateSettings` (QSettings + Keychain), `MainWindowUltimate.cpp` (menu, toolbar, docks, Build & Run), `UltimatePanel` (dock), `UltimateWatch` (watch polling, CSV), `UltimateLive` (live editing bar and diffs); `UltimatePage` in `Preferences` |
+| Look and help | `ThemeManager`, `ThemesPage`, `HelpWindow`, `Tutorials`, `SampleLibrary` (where samples and lessons open), `BundledCopy` (the user's copy of a sample or lesson) |
+| Ultimate (REST API) | `UltimateClient` (queue, timeouts, errors, the API's doc notes at the top), `UltimateSettings` (QSettings + Keychain), `MainWindowUltimate.cpp` (menu, toolbar, docks, Build & Run), `UltimatePanel` (dock), `UltimateWatch` (watch polling, CSV), `UltimateLive` (live editing bar and diffs); `UltimatePage` (the page in `Preferences` and the Setup Wizard) |
 | Hardware tests | `HardwareTestRunner` (Ultimate and VICE targets, runner), `HardwareTestsPanel` (dock); `src/cli/HwTestMain.cpp` (`c64w-build --hwtest`). These and `ViceConnection` form the `c64_ultimate` library the CLI links too |
 
 ### Tests
@@ -105,7 +108,7 @@ C64W_VICE_TESTS=1 ctest --test-dir build --output-on-failure
   already running.
 - **`C64W_SCREENSHOT_DIR`** makes the theme suite save screenshots.
 
-The last full run (2026-12-13) had VICE tests on: 222 passed, with no build warnings. One test
+The last full run (2026-12-22) had VICE tests on: 244 passed, with no build warnings. One test
 was skipped because no Retro Debugger was running.
 
 ---

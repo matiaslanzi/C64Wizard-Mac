@@ -91,7 +91,9 @@ on this Mac only); notarization runs only when its variables are set. See
 ## Layout
 
 ```
-src/core/     c64::core, a C++ library without Qt: projects, file formats, media, tools
+src/core/     c64::core, a C++ library without Qt: projects, file formats, media, tools;
+              its text files in src/core/data/ (the original New Project / New File templates,
+              the built-in color schemes) are compiled in by cmake/EmbedFiles.cmake
 src/app/      the Qt app (and the c64_ultimate library, the Ultimate REST client); help
               pages in src/app/help/*.md, listed in help/contents.txt
 src/cli/      c64w-build
@@ -112,6 +114,10 @@ scripts/      packaging
 - Every source file starts with a short comment saying what it is for; comment the why of
   anything that isn't obvious. US spelling ("color").
 - Keep `src/core` free of Qt.
+- Shared things have one home in `src/app`: file extensions and dialog filters in `FileTypes`,
+  setting keys and defaults in `AppSettings`, fonts and status colors in `UiStyle`, paths of the
+  tools in `ToolPaths`, Qt/std conversions in `QtConversions`. The app's window is
+  `MainWindow*.cpp`, one file per area.
 - Project files (`*.c64proj`) are JSON with `"format": "c64wizard-project"` and a `version`
   (`kProjectFormatVersion` in `src/core/include/c64core/ProjectFile.hpp`). Bump the version
   when the schema changes, and update the samples and tutorials.

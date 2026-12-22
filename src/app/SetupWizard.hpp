@@ -93,6 +93,12 @@ public:
   QString summaryText() const;
 
 private:
+  QWizardPage* createWelcomePage();
+  void addToolPages(const ToolPaths& tools);
+  QWizardPage* createViceMachinesPage();
+  QWizardPage* createUltimatePage();
+  QWizardPage* createSummaryPage();
+
   ToolPage* m_java = nullptr;
   ToolPage* m_kick = nullptr;
   ToolPage* m_vice = nullptr;

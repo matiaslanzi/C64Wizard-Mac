@@ -8,26 +8,26 @@
 #include <QDockWidget>
 #include <QFile>
 #include <QFileInfo>
-#include <QSignalBlocker>
-#include <QTreeWidgetItemIterator>
 #include <QHBoxLayout>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPainter>
-#include <QStyledItemDelegate>
 #include <QRegularExpression>
 #include <QScrollBar>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStyle>
+#include <QStyledItemDelegate>
 #include <QTabWidget>
 #include <QTextBlock>
 #include <QTextBrowser>
 #include <QTextDocument>
 #include <QToolButton>
 #include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -314,7 +314,26 @@ HelpWindow::HelpWindow(QWidget* parent) : QWidget(parent, Qt::Window) {
   setWindowTitle(tr("C64Wizard Help"));
   m_index.load();
 
-  // left: search field over the contents tree or the search results
+  auto* split = new QSplitter(this);
+  split->addWidget(createTopicList());
+  split->addWidget(createPageView());
+  split->setStretchFactor(0, 0);
+  split->setStretchFactor(1, 1);
+  split->setSizes({240, 640});
+  split->setChildrenCollapsible(false);
+
+  auto* layout = new QVBoxLayout(this);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->addWidget(split);
+  resize(960, 680);
+
+  buildContents();
+  connectTopicList();
+  addShortcuts();
+}
+
+// Left: the search field over the contents tree or the search results.
+QWidget* HelpWindow::createTopicList() {
   m_search = new QLineEdit(this);
   m_search->setObjectName("helpSearch");
   m_search->setPlaceholderText(tr("Search help"));
@@ -341,8 +360,11 @@ HelpWindow::HelpWindow(QWidget* parent) : QWidget(parent, Qt::Window) {
   leftLayout->setContentsMargins(8, 8, 0, 8);
   leftLayout->addWidget(m_search);
   leftLayout->addWidget(m_leftStack, 1);
+  return left;
+}
 
-  // right: back / forward / contents, the page title, the page
+// Right: back / forward / contents, the page title, the page.
+QWidget* HelpWindow::createPageView() {
   m_back = new QToolButton(this);
   m_back->setIcon(style()->standardIcon(QStyle::SP_ArrowBack));
   m_back->setToolTip(tr("Back (%1)").arg(QKeySequence(QKeySequence::Back).toString(QKeySequence::NativeText)));
@@ -384,27 +406,16 @@ HelpWindow::HelpWindow(QWidget* parent) : QWidget(parent, Qt::Window) {
   rightLayout->addLayout(bar);
   rightLayout->addWidget(m_browser, 1);
 
-  auto* split = new QSplitter(this);
-  split->addWidget(left);
-  split->addWidget(right);
-  split->setStretchFactor(0, 0);
-  split->setStretchFactor(1, 1);
-  split->setSizes({240, 640});
-  split->setChildrenCollapsible(false);
-
-  auto* layout = new QVBoxLayout(this);
-  layout->setContentsMargins(0, 0, 0, 0);
-  layout->addWidget(split);
-  resize(960, 680);
-
-  buildContents();
-
   connect(m_back, &QToolButton::clicked, m_browser, &QTextBrowser::backward);
   connect(m_forward, &QToolButton::clicked, m_browser, &QTextBrowser::forward);
   connect(home, &QToolButton::clicked, this, [this] { showTopic(QStringLiteral("index")); });
   connect(m_browser, &QTextBrowser::backwardAvailable, m_back, &QToolButton::setEnabled);
   connect(m_browser, &QTextBrowser::forwardAvailable, m_forward, &QToolButton::setEnabled);
   connect(m_browser, &QTextBrowser::sourceChanged, this, &HelpWindow::onSourceChanged);
+  return right;
+}
+
+void HelpWindow::connectTopicList() {
   connect(m_search, &QLineEdit::textChanged, this, &HelpWindow::runSearch);
   connect(m_search, &QLineEdit::returnPressed, this, [this] {
     if (m_results->count() > 0) {
@@ -424,7 +435,9 @@ HelpWindow::HelpWindow(QWidget* parent) : QWidget(parent, Qt::Window) {
           [this](QListWidgetItem* item) { showTopic(item->data(Qt::UserRole).toString()); });
   connect(m_results, &QListWidget::itemActivated, this,
           [this](QListWidgetItem* item) { showTopic(item->data(Qt::UserRole).toString()); });
+}
 
+void HelpWindow::addShortcuts() {
   auto* find = new QAction(this);
   find->setShortcuts(QKeySequence::Find);
   connect(find, &QAction::triggered, this, [this] {

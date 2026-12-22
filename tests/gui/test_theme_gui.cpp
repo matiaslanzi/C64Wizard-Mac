@@ -187,7 +187,7 @@ void ThemeGuiTests::c64FontDrawsTheRomPixels() {
     p.setPen(Qt::black);
     p.drawText(0, fm.ascent(), QString(ch));
     p.end();
-    // compare the centre of every 2x2 block with the ROM bit
+    // compare the center of every 2x2 block with the ROM bit
     const int code = ch == 'A' ? 0x41 : ch == 'a' ? 0x01 : ch == '@' ? 0x00 : ch == '0' ? 0x30 : -1;
     if (code < 0) {   // drawn glyphs: just not empty
       int dark = 0;

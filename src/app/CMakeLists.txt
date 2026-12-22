@@ -5,12 +5,36 @@ qt_standard_project_setup()
 add_library(c64wizard_app STATIC
   MainWindow.cpp
   MainWindow.hpp
+  MainWindowMenus.cpp
+  MainWindowProject.cpp
+  MainWindowTabs.cpp
+  MainWindowBuild.cpp
+  MainWindowRun.cpp
+  MainWindowDebug.cpp
+  MainWindowBreakpoints.cpp
+  MainWindowSamples.cpp
+  AppSettings.cpp
+  AppSettings.hpp
+  BundledCopy.cpp
+  BundledCopy.hpp
+  FileTypes.cpp
+  FileTypes.hpp
+  NewFile.cpp
+  NewFile.hpp
+  QtConversions.cpp
+  QtConversions.hpp
+  ToolPaths.cpp
+  ToolPaths.hpp
+  UiStyle.cpp
+  UiStyle.hpp
   CodeEditor.cpp
   CodeEditor.hpp
   Keybindings.cpp
   Keybindings.hpp
   Preferences.cpp
   Preferences.hpp
+  UltimatePage.cpp
+  UltimatePage.hpp
   TemplateFolder.cpp
   TemplateFolder.hpp
   DebugSession.cpp
@@ -27,7 +51,17 @@ add_library(c64wizard_app STATIC
   CellEditor.cpp
   CharScreenEditor.cpp
   BitmapEditor.cpp
+  BitmapCanvas.cpp
+  BitmapCanvas.hpp
+  ImportImageDialog.cpp
+  ImportImageDialog.hpp
   MediaEditor.cpp
+  PetsciiFont.cpp
+  PetsciiFont.hpp
+  DirectoryList.cpp
+  DirectoryList.hpp
+  SectorMap.cpp
+  SectorMap.hpp
   TapeView.cpp
   RelEditor.cpp
   EditTools.cpp

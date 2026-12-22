@@ -8,12 +8,12 @@
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QKeyEvent>
-#include <QScreen>
-#include <QTranslator>
 #include <QLabel>
 #include <QLinearGradient>
 #include <QPainter>
+#include <QScreen>
 #include <QTextDocument>
+#include <QTranslator>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -29,16 +29,17 @@ QString version() { return QStringLiteral(C64W_VERSION); }
 
 QString creditsHtml() {
   return QObject::tr(
-      "<p><b>C64Wizard</b> is based on <b>C64 Studio</b> by <b>Georg Rottensteiner</b> "
-      "(<a href=\"https://github.com/GeorgRottensteiner/C64Studio\">github.com/GeorgRottensteiner/C64Studio</a>).<br>"
-      "The design, file formats and original code are his. MIT License, "
-      "Copyright &copy; 2011&ndash;2019 Georg Rottensteiner.</p>"
-      "<p>New features by <b>Matias Lanzi</b> "
-      "(<a href=\"https://matiaslanzi.com\">@matiaslanzi</a>).</p>"
-      "<p>No Commodore ROMs are included: the character ROMs are read from your VICE "
-      "(&copy; Commodore Business Machines).</p>"
-      "<p>Builds with Kick Assembler by Mads Nielsen and runs programs in VICE, the Versatile "
-      "Commodore Emulator (neither is included).</p>");
+             "<p><b>C64Wizard</b> is based on <b>C64 Studio</b> by <b>Georg Rottensteiner</b> "
+             "(<a href=\"https://github.com/GeorgRottensteiner/C64Studio\">github.com/GeorgRottensteiner/C64Studio</a>).<br>"
+             "The design, file formats and original code are his. MIT License, "
+             "Copyright &copy; 2011&ndash;2019 Georg Rottensteiner.</p>"
+             "<p>New features by <b>Matias Lanzi</b> "
+             "(<a href=\"%1\">@matiaslanzi</a>).</p>"
+             "<p>No Commodore ROMs are included: the character ROMs are read from your VICE "
+             "(&copy; Commodore Business Machines).</p>"
+             "<p>Builds with Kick Assembler by Mads Nielsen and runs programs in VICE, the Versatile "
+             "Commodore Emulator (neither is included).</p>")
+      .arg(kAuthorUrl);
 }
 
 QString creditsPlain() {
@@ -132,7 +133,7 @@ Splash::Splash(QWidget* over) : QWidget(over, Qt::Window | Qt::FramelessWindowHi
   setFixedSize(m_pixmap.deviceIndependentSize().toSize());
   setCursor(Qt::PointingHandCursor);
   setToolTip(tr("Click to close"));
-  // centred over the main window (or the screen)
+  // centered over the main window (or the screen)
   const QRect area = over ? over->frameGeometry() : (screen() ? screen()->availableGeometry() : QRect(0, 0, 1280, 800));
   move(area.center() - rect().center());
   qApp->installEventFilter(this);

@@ -7,8 +7,8 @@
 #include "DebugSession.hpp"
 #include "MainWindow.hpp"
 #include "HexView.hpp"
-#include "Preferences.hpp"
 #include "SpriteEditor.hpp"
+#include "ToolPaths.hpp"
 
 #include "c64core/Machine.hpp"
 #include "c64core/PixelOps.hpp"
@@ -233,7 +233,7 @@ void MachinesGuiTests::projectSettingsChangeTheMachine() {
   };
   m_w->showProjectSettings();
   QVERIFY(m_w->machine() == c64::MachineType::VIC20);
-  QVERIFY(m_w->vic20Memory() == c64::Vic20Memory::Plus16K);
+  QCOMPARE(m_w->model(), std::string("16k"));
   QVERIFY(m_w->windowTitle().contains("VIC-20 +16K"));
   auto loaded = c64::loadProjectFile(proj.toStdString());
   QVERIFY(loaded.project);
@@ -419,7 +419,7 @@ void MachinesGuiTests::vic20DemoDebugsInXvic() {
   t.vice = vice;
   t.kickAssJar = jar;
   t.save();
-  if (t.xvicProgram().isEmpty()) QSKIP("no xvic next to x64sc");
+  if (t.emulatorProgram("xvic").isEmpty()) QSKIP("no xvic next to x64sc");
   m_w->resize(1300, 900);
   m_w->show();
   QVERIFY(!m_w->openSampleProject("Vic20Demo").isEmpty());
@@ -924,7 +924,7 @@ void MachinesGuiTests::loadRomCharsetPerMachine() {
     const QString name = QString("R%1").arg(n++);
     QVERIFY(!m_w->createProject(name, m_tmp->path(), c.machine, c.model).isEmpty());
     const QString cs = m_tmp->filePath(name + "/chars.charsetproject");
-    QVERIFY(!m_w->createNewFile(cs, nullptr, MainWindow::CharsetStart::Empty).isEmpty());
+    QVERIFY(!m_w->createNewFile(cs, nullptr, newfile::CharsetStart::Empty).isEmpty());
     auto* chars = qobject_cast<CharsetEditor*>(m_w->openGraphics(cs));
     QVERIFY(chars);
     QCOMPARE(chars->findChild<QToolButton*>("buttonLoadRom")->text(), QString("Load ROM Charset…"));
@@ -949,7 +949,7 @@ void MachinesGuiTests::loadRomCharsetPerMachine() {
   QFile::remove(root + "/share/vice/PET/characters-2.901447-10.bin");
   QVERIFY(!m_w->createProject("NoRom", m_tmp->path(), c64::MachineType::PET).isEmpty());
   const QString cs = m_tmp->filePath("NoRom/chars.charsetproject");
-  QVERIFY(!m_w->createNewFile(cs, nullptr, MainWindow::CharsetStart::Empty).isEmpty());
+  QVERIFY(!m_w->createNewFile(cs, nullptr, newfile::CharsetStart::Empty).isEmpty());
   auto* chars = qobject_cast<CharsetEditor*>(m_w->openGraphics(cs));
   QVERIFY(chars && chars->loadRomCharset(false));
   QCOMPARE(chars->project().chars[1].data[0], c64rom[8]);

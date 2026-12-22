@@ -6,6 +6,7 @@
 #include "HexView.hpp"
 #include "MainWindow.hpp"
 #include "MediaEditor.hpp"
+#include "NewFile.hpp"
 
 #include "c64core/Media.hpp"
 
@@ -452,9 +453,9 @@ void HexEditTests::openingFilesFromTheMainWindow() {
   QCOMPARE(w.openBytes(m_tmp->filePath("main.asm")), asBytes);   // the same tab again
   QVERIFY(w.findChild<QAction*>("actionOpenInByteEditor"));
   // a new binary file
-  QVERIFY(w.createBinaryFile(m_tmp->filePath("new.bin"), 300, "$ea"));
+  QVERIFY(newfile::createBinary(m_tmp->filePath("new.bin"), 300, "$ea"));
   QCOMPARE(readAll(m_tmp->filePath("new.bin")), QByteArray(300, char(0xea)));
-  QVERIFY(!w.createBinaryFile(m_tmp->filePath("bad.bin"), 3, "$100"));
+  QVERIFY(!newfile::createBinary(m_tmp->filePath("bad.bin"), 3, "$100"));
   // Edit > Find and Cmd+L reach the byte editor
   w.openBytes(m_tmp->filePath("new.bin"));
   w.findChild<QAction*>("actionFind")->trigger();

@@ -2,10 +2,10 @@
 
 #include "CellEditor.hpp"
 
-#include <QUndoStack>
-#include "c64core/Machine.hpp"
-
 #include "CharsetEditor.hpp"
+#include "QtConversions.hpp"
+
+#include "c64core/Machine.hpp"
 
 #include <QAction>
 #include <QActionGroup>
@@ -22,26 +22,8 @@
 #include <QMimeData>
 #include <QScrollArea>
 #include <QToolButton>
+#include <QUndoStack>
 #include <QVBoxLayout>
-
-namespace {
-
-QAction* addTool(gfx::ToolRow* row, const char* name, const QString& text, const QString& tip) {
-  QAction* a = row->addAction(text);
-  a->setObjectName(name);
-  a->setToolTip(tip);
-  return a;
-}
-
-bool readBytes(const QString& path, c64::Bytes& out) {
-  QFile f(path);
-  if (!f.open(QIODevice::ReadOnly)) return false;
-  const QByteArray b = f.readAll();
-  out.assign(b.begin(), b.end());
-  return true;
-}
-
-}  // namespace
 
 CellEditor::CellEditor(QWidget* parent) : DocumentEditor(parent) {
   // an undo or redo from anywhere replaces the cells: a floating paste is gone with them
@@ -53,7 +35,34 @@ CellEditor::CellEditor(QWidget* parent) : DocumentEditor(parent) {
     m_floatBase.clear();
     m_floatBlock.clear();
   });
-  // ---- left: characters and their color
+
+  createCanvas();
+  auto* center = new QWidget;
+  auto* layout = new QVBoxLayout(center);
+  layout->setContentsMargins(0, 0, 0, 0);
+  m_actions = new gfx::ToolRow(center);
+  m_actions->setObjectName("EditorToolRow");
+  layout->addWidget(m_actions);
+  m_tools = new gfx::ToolRow(center);
+  m_tools->setObjectName("CellToolRow");
+  layout->addWidget(m_tools);
+  createTools();
+  layout->addWidget(m_canvasScroll, 1);
+  layout->addWidget(m_status);
+
+  auto* root = new QHBoxLayout(this);
+  root->setContentsMargins(4, 4, 4, 4);
+  m_columns = new gfx::EditorColumns(createCharacterColumn(), center, createColorColumn(), this);
+  m_columns->setObjectName("EditorColumns");
+  // fixed column widths: a tile resize or a mode switch never moves the columns
+  m_columns->setWidths(0, 310, 170);
+  m_columns->setWidths(1, 420, 220);
+  m_columns->setWidths(2, 300, 200);
+  root->addWidget(m_columns);
+}
+
+// Left: characters and their color.
+QWidget* CellEditor::createCharacterColumn() {
   auto* left = new QWidget;
   m_leftColumn = new QVBoxLayout(left);
   m_leftColumn->setContentsMargins(0, 0, 0, 0);
@@ -82,17 +91,10 @@ CellEditor::CellEditor(QWidget* parent) : DocumentEditor(parent) {
     // X16: the foreground on the screen's background
     setSelectedColor(charMode() == c64::TextCharMode::X16Hires ? ((colorRef(0) & 15) << 4) | (color & 15) : color);
   });
+  return left;
+}
 
-  // ---- centre: actions, tools, canvas, status
-  auto* centre = new QWidget;
-  auto* cl = new QVBoxLayout(centre);
-  cl->setContentsMargins(0, 0, 0, 0);
-  m_actions = new gfx::ToolRow(centre);
-  m_actions->setObjectName("EditorToolRow");
-  cl->addWidget(m_actions);
-  m_tools = new gfx::ToolRow(centre);
-  m_tools->setObjectName("CellToolRow");
-  cl->addWidget(m_tools);
+void CellEditor::createTools() {
   m_toolGroup = new QActionGroup(this);
   const struct {
     const char* name;
@@ -108,10 +110,10 @@ CellEditor::CellEditor(QWidget* parent) : DocumentEditor(parent) {
       {"toolText", tr("T Text"), tr("Click, then type: letters become screen codes"), Tool::Text},
   };
   for (const auto& t : tools) {
-    QAction* a = addTool(m_tools, t.name, t.text, t.tip);
+    QAction* a = gfx::addTool(m_tools, t.name, t.text, t.tip);
     a->setCheckable(true);
     m_toolGroup->addAction(a);
-    if (t.tool == Tool::Draw) a->setChecked(true);   // before the connection: no canvas yet
+    if (t.tool == Tool::Draw) a->setChecked(true);
     const Tool tool = t.tool;
     // toggled, not triggered: the accessibility "press" (VoiceOver, automation) only toggles
     connect(a, &QAction::toggled, this, [this, tool](bool on) {
@@ -131,41 +133,43 @@ CellEditor::CellEditor(QWidget* parent) : DocumentEditor(parent) {
       {"actionShiftDown", "↓", tr("Shift everything down (wraps around)"), 0, 1},
   };
   for (const auto& s : shifts) {
-    QAction* a = addTool(m_tools, s.name, s.text, s.tip);
+    QAction* a = gfx::addTool(m_tools, s.name, s.text, s.tip);
     const int dx = s.dx, dy = s.dy;
     connect(a, &QAction::triggered, this, [this, dx, dy] { shiftGrid(dx, dy); });
   }
   m_tools->addSeparator();
-  connect(addTool(m_tools, "actionCopyItem", tr("Copy"), tr("Copy the selection (Edit > Copy, Cmd+C)")), &QAction::triggered,
+  connect(gfx::addTool(m_tools, "actionCopyItem", tr("Copy"), tr("Copy the selection (Edit > Copy, Cmd+C)")), &QAction::triggered,
           this, &CellEditor::copyItem);
-  connect(addTool(m_tools, "actionPasteItem", tr("Paste"), tr("Paste at the selection (Edit > Paste, Cmd+V)")),
+  connect(gfx::addTool(m_tools, "actionPasteItem", tr("Paste"), tr("Paste at the selection (Edit > Paste, Cmd+V)")),
           &QAction::triggered, this, &CellEditor::pasteItem);
-  connect(addTool(m_tools, "actionClear", tr("Clear"), tr("Clear everything (or the selection)")), &QAction::triggered, this,
+  connect(gfx::addTool(m_tools, "actionClear", tr("Clear"), tr("Clear everything (or the selection)")), &QAction::triggered, this,
           &CellEditor::clearGrid);
-  QAction* grid = addTool(m_tools, "actionShowGrid", tr("Grid"), tr("Show the cell grid"));
+  QAction* grid = gfx::addTool(m_tools, "actionShowGrid", tr("Grid"), tr("Show the cell grid"));
   grid->setCheckable(true);
   grid->setChecked(true);
+  connect(grid, &QAction::toggled, m_canvas, &gfx::CellCanvas::setShowGrid);
+}
 
+void CellEditor::createCanvas() {
   m_canvas = new gfx::CellCanvas;
   m_canvas->setShowGrid(true);
-  connect(grid, &QAction::toggled, m_canvas, &gfx::CellCanvas::setShowGrid);
-  m_canvasScroll = new QScrollArea(centre);
+  m_canvasScroll = new QScrollArea;
   m_canvasScroll->setObjectName("CanvasScroll");
   m_canvasScroll->setWidget(m_canvas);
   m_canvasScroll->setWidgetResizable(true);   // zoomed to fit, scrolls when bigger than 1:1
   m_canvasScroll->setFrameShape(QFrame::NoFrame);
-  cl->addWidget(m_canvasScroll, 1);
-  m_status = new QLabel(centre);
+  m_status = new QLabel;
   m_status->setObjectName("EditorStatus");
   m_status->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);   // never resizes the columns
-  cl->addWidget(m_status);
   connect(m_canvas, &gfx::CellCanvas::pressed, this, &CellEditor::onPressed);
   connect(m_canvas, &gfx::CellCanvas::dragged, this, [this](QPoint c, Qt::MouseButtons) { onDragged(c); });
   connect(m_canvas, &gfx::CellCanvas::released, this, &CellEditor::onReleased);
   connect(m_canvas, &gfx::CellCanvas::hovered, this, [this](QPoint c) { updateStatus(c); });
   connect(m_canvas, &gfx::CellCanvas::keyTyped, this, &CellEditor::onKey);
+}
 
-  // ---- right: mode and colors
+// Right: mode and colors.
+QWidget* CellEditor::createColorColumn() {
   auto* right = new QWidget;
   m_rightColumn = new QVBoxLayout(right);
   m_rightColumn->setContentsMargins(0, 0, 0, 0);
@@ -199,16 +203,7 @@ CellEditor::CellEditor(QWidget* parent) : DocumentEditor(parent) {
     const int which = m_slots->pen();
     modify(tr("Change color"), [this, which, color] { setColorRef(which, color); });
   });
-
-  auto* root = new QHBoxLayout(this);
-  root->setContentsMargins(4, 4, 4, 4);
-  m_columns = new gfx::EditorColumns(left, centre, right, this);
-  m_columns->setObjectName("EditorColumns");
-  // fixed column widths: a tile resize or a mode switch never moves the columns
-  m_columns->setWidths(0, 310, 170);
-  m_columns->setWidths(1, 420, 220);
-  m_columns->setWidths(2, 300, 200);
-  root->addWidget(m_columns);
+  return right;
 }
 
 QAction* CellEditor::action(const QString& objectName) const { return findChild<QAction*>(objectName); }
@@ -309,7 +304,7 @@ bool CellEditor::fillEmptyCharsetFromRom() {
 
 bool CellEditor::importCharset(const QString& path, QString* error) {
   c64::Bytes data;
-  if (!readBytes(path, data)) {
+  if (!readFileBytes(path, data)) {
     if (error) *error = tr("Could not read %1").arg(path);
     return false;
   }

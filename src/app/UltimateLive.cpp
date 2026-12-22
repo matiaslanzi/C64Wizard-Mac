@@ -5,6 +5,7 @@
 #include "BitmapEditor.hpp"
 #include "CharsetEditor.hpp"
 #include "DocumentEditor.hpp"
+#include "QtConversions.hpp"
 #include "SpriteEditor.hpp"
 #include "UltimateClient.hpp"
 
@@ -28,7 +29,6 @@ namespace {
 QByteArray q(const c64::Bytes& b) {
   return QByteArray(reinterpret_cast<const char*>(b.data()), static_cast<qsizetype>(b.size()));
 }
-QString hex4(quint16 a) { return QString("$%1").arg(a, 4, 16, QLatin1Char('0')); }
 Write reg(quint16 address, quint8 value) { return {address, QByteArray(1, char(value))}; }
 // CIA 2 port A: the VIC-II bank in bits 0-1 (inverted), the serial bus idle in the others
 Write bank(quint16 address) { return reg(0xdd00, static_cast<quint8>(0x94 | (3 - (address >> 14)))); }
@@ -312,7 +312,7 @@ void LiveBar::uploadAll() {
   }
   QList<Write> writes;
   for (const auto& r : now) writes.append({r.address, r.bytes});
-  send(writes, tr("uploaded to %1").arg(hex4(now.front().address)));
+  send(writes, tr("uploaded to %1").arg(hexAddress(now.front().address)));
   m_sent = now;
 }
 

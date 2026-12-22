@@ -18,7 +18,6 @@
 
 #include <memory>
 #include <set>
-
 #include <signal.h>
 #include <unistd.h>
 
@@ -335,93 +334,103 @@ QString DebugSession::Breakpoint::key() const {
 
 QString DebugSession::Watchpoint::key() const { return "watch:" + expression.trimmed(); }
 
+namespace {
+// Both conditions must hold; either may be empty.
+std::string bothConditions(const std::string& a, const std::string& b) { return b.empty() ? a : "(" + a + ") && (" + b + ")"; }
+}  // namespace
+
+struct DebugSession::Checkpoint {
+  quint16 start = 0, end = 0;
+  std::uint8_t ops = kOpExec;
+  std::string condition;   // VICE syntax
+  Owner owner;
+};
+
+struct DebugSession::SyncPlan {
+  std::vector<Checkpoint> wanted;             // one per enabled breakpoint address and watchpoint
+  QMap<QString, QList<int>> unresolved;       // file -> lines without code
+  QMap<QString, QString> errors;              // breakpoint or watchpoint key -> why it can't be set
+};
+
+// The condition in VICE's syntax (empty for none); nullopt, and noted in errors, when it can't be
+// translated.
+std::optional<std::string> DebugSession::viceCondition(const QString& key, const QString& condition, SyncPlan& plan) const {
+  if (condition.trimmed().isEmpty()) return std::string();
+  std::string error;
+  auto translated = c64::toViceCondition(condition.toStdString(), debugInfo(), &error);
+  if (!translated) plan.errors[key] = tr("Condition: %1").arg(QString::fromStdString(error));
+  return translated;
+}
+
+// What VICE should have for a breakpoint: a checkpoint for each of its addresses.
+void DebugSession::planBreakpoint(const Breakpoint& bp, SyncPlan& plan) const {
+  const bool basic = !bp.isRaster() && m_basicAddr && QFileInfo(bp.file).absoluteFilePath() == m_basicFile;
+  std::optional<int> basicNumber;
+  std::vector<std::uint16_t> addresses;
+  if (basic) {
+    basicNumber = basicNumberFor(bp.line);
+    if (!basicNumber) {
+      plan.unresolved[bp.file].append(bp.line);
+      return;
+    }
+  } else if (!bp.isRaster() && !bp.file.isEmpty()) {
+    std::optional<c64::DebugInfo::Resolved> resolved;
+    if (debugInfo()) resolved = debugInfo()->resolveBreakpoint(bp.file.toStdString(), bp.line);
+    if (!resolved) {
+      plan.unresolved[bp.file].append(bp.line);
+      return;
+    }
+    addresses = resolved->addresses;
+  } else if (!bp.isRaster() && bp.address >= 0 && bp.address <= 0xffff) {
+    addresses.push_back(static_cast<std::uint16_t>(bp.address));
+  }
+  if (!bp.enabled) return;
+  const auto condition = viceCondition(bp.key(), bp.condition, plan);
+  if (!condition) return;
+  if (bp.isRaster()) {
+    // any instruction that starts early in the line: VICE's RL is the raster line, CY the
+    // cycle in it. The window is wide enough for an instruction to start in it on a line
+    // where the VIC-II steals cycles; resuming steps out of it (see resume()).
+    plan.wanted.push_back({0x0000,
+                           0xffff,
+                           kOpExec,
+                           bothConditions(rasterCondition(bp.rasterLine), *condition),
+                           {bp.key(), bp.ignoreCount, false, true}});
+  } else if (basic) {
+    const auto hi = static_cast<quint16>(m_basicAddr + 1);
+    plan.wanted.push_back({hi,
+                           hi,
+                           kOpStore,
+                           bothConditions(basicLineCondition(*basicNumber), *condition),
+                           {bp.key(), bp.ignoreCount, false, false, *basicNumber}});
+  } else {
+    for (auto a : addresses) plan.wanted.push_back({a, a, kOpExec, *condition, {bp.key(), bp.ignoreCount, false}});
+  }
+}
+
+void DebugSession::planWatchpoint(const Watchpoint& wp, SyncPlan& plan) const {
+  if (!wp.enabled || (!wp.onLoad && !wp.onStore)) return;
+  std::string error;
+  const auto address = c64::evaluateAddress(wp.expression.toStdString(), debugInfo(), &error);
+  if (!address) {
+    plan.errors[wp.key()] = QString::fromStdString(error);
+    return;
+  }
+  const auto condition = viceCondition(wp.key(), wp.condition, plan);
+  if (!condition) return;
+  const int last = std::min(0xffff, *address + std::max(1, wp.length) - 1);
+  const std::uint8_t ops = static_cast<std::uint8_t>((wp.onLoad ? kOpLoad : 0) | (wp.onStore ? kOpStore : 0));
+  plan.wanted.push_back({*address, static_cast<quint16>(last), ops, *condition, {wp.key(), 0, true}});
+}
+
 void DebugSession::syncBreakpoints(std::function<void()> done, bool resumeAfter) {
-  // What VICE should have: one checkpoint per enabled breakpoint address and watchpoint.
-  struct Wanted {
-    quint16 start = 0, end = 0;
-    std::uint8_t ops = kOpExec;
-    std::string condition;   // VICE syntax
-    Owner owner;
-  };
-  QMap<QString, QList<int>> unresolved;
-  QMap<QString, QString> errors;
-  std::vector<Wanted> wanted;
-  const c64::DebugInfo* info = m_info ? &*m_info : nullptr;
-  auto viceCondition = [&](const QString& key, const QString& condition, std::string& out) {
-    if (condition.trimmed().isEmpty()) return true;
-    std::string error;
-    auto c = c64::toViceCondition(condition.toStdString(), info, &error);
-    if (!c) {
-      errors[key] = tr("Condition: %1").arg(QString::fromStdString(error));
-      return false;
-    }
-    out = *c;
-    return true;
-  };
-  for (const auto& bp : m_breakpoints) {
-    if (bp.isRaster()) {
-      // any instruction that starts early in the line: VICE's RL is the raster line, CY the
-      // cycle in it. The window is wide enough for an instruction to start in it on a line
-      // where the VIC-II steals cycles; resuming steps out of it (see resume()).
-      if (!bp.enabled) continue;
-      std::string cond;
-      if (!viceCondition(bp.key(), bp.condition, cond)) continue;
-      std::string raster = rasterCondition(bp.rasterLine);
-      if (!cond.empty()) raster = "(" + raster + ") && (" + cond + ")";
-      wanted.push_back({0x0000, 0xffff, kOpExec, raster, {bp.key(), bp.ignoreCount, false, true}});
-      continue;
-    }
-    if (m_basicAddr && QFileInfo(bp.file).absoluteFilePath() == m_basicFile) {
-      const auto number = basicNumberFor(bp.line);
-      if (!number) {
-        unresolved[bp.file].append(bp.line);
-        continue;
-      }
-      if (!bp.enabled) continue;
-      std::string cond;
-      if (!viceCondition(bp.key(), bp.condition, cond)) continue;
-      std::string line = basicLineCondition(*number);
-      if (!cond.empty()) line = "(" + line + ") && (" + cond + ")";
-      const auto hi = static_cast<quint16>(m_basicAddr + 1);
-      Owner o{bp.key(), bp.ignoreCount, false, false, *number};
-      wanted.push_back({hi, hi, kOpStore, line, o});
-      continue;
-    }
-    std::vector<std::uint16_t> addresses;
-    if (bp.file.isEmpty()) {
-      if (bp.address >= 0 && bp.address <= 0xffff) addresses.push_back(static_cast<std::uint16_t>(bp.address));
-    } else {
-      std::optional<c64::DebugInfo::Resolved> r;
-      if (info) r = info->resolveBreakpoint(bp.file.toStdString(), bp.line);
-      if (!r) {
-        unresolved[bp.file].append(bp.line);
-        continue;
-      }
-      addresses = r->addresses;
-    }
-    if (!bp.enabled) continue;
-    std::string cond;
-    if (!viceCondition(bp.key(), bp.condition, cond)) continue;
-    for (auto a : addresses) wanted.push_back({a, a, kOpExec, cond, {bp.key(), bp.ignoreCount, false}});
-  }
-  for (const auto& wp : m_watchpoints) {
-    if (!wp.enabled || (!wp.onLoad && !wp.onStore)) continue;
-    std::string error;
-    auto a = c64::evaluateAddress(wp.expression.toStdString(), info, &error);
-    if (!a) {
-      errors[wp.key()] = QString::fromStdString(error);
-      continue;
-    }
-    std::string cond;
-    if (!viceCondition(wp.key(), wp.condition, cond)) continue;
-    const int last = std::min(0xffff, *a + std::max(1, wp.length) - 1);
-    const std::uint8_t ops = static_cast<std::uint8_t>((wp.onLoad ? kOpLoad : 0) | (wp.onStore ? kOpStore : 0));
-    wanted.push_back({*a, static_cast<quint16>(last), ops, cond, {wp.key(), 0, true}});
-  }
-  emit unresolvedBreakpoints(unresolved);
-  if (errors != m_errors) {
-    m_errors = errors;
-    for (auto it = errors.begin(); it != errors.end(); ++it) emit message(tr("%1: %2").arg(it.key(), it.value()));
+  SyncPlan plan;
+  for (const auto& bp : m_breakpoints) planBreakpoint(bp, plan);
+  for (const auto& wp : m_watchpoints) planWatchpoint(wp, plan);
+  emit unresolvedBreakpoints(plan.unresolved);
+  if (plan.errors != m_errors) {
+    m_errors = plan.errors;
+    for (auto it = plan.errors.cbegin(); it != plan.errors.cend(); ++it) emit message(tr("%1: %2").arg(it.key(), it.value()));
     emit breakpointErrorsChanged();
   }
   if (!m_conn->isConnected()) {
@@ -433,7 +442,7 @@ void DebugSession::syncBreakpoints(std::function<void()> done, bool resumeAfter)
   std::vector<quint32> remove;
   for (const auto& [number, owner] : m_checkpoints) remove.push_back(number);
   m_checkpoints.clear();
-  if (remove.empty() && wanted.empty()) {
+  if (remove.empty() && plan.wanted.empty()) {
     if (done) done();
     return;
   }
@@ -460,43 +469,46 @@ void DebugSession::syncBreakpoints(std::function<void()> done, bool resumeAfter)
       if (done) done();
     };
   }
-  auto left = std::make_shared<int>(static_cast<int>(remove.size() + wanted.size()));
+  auto left = std::make_shared<int>(static_cast<int>(remove.size() + plan.wanted.size()));
   auto step = [left, done] {
     if (--*left == 0 && done) done();
   };
   for (quint32 number : remove)
     m_conn->send(Command::CheckpointDelete, checkpointNumberBody(number), [step](const Response&) { step(); });
-  for (const auto& w : wanted) {
-    m_conn->send(Command::CheckpointSet, checkpointSetBody(w.start, w.end, true, true, w.ops),
-                 [this, w, step, generation](const Response& r) {
-                   auto c = parseCheckpointInfo(r.body);
-                   if (!c || !r.ok()) {
-                     emit message(tr("VICE refused a checkpoint at $%1.").arg(w.start, 4, 16, QLatin1Char('0')));
-                     step();
-                     return;
-                   }
-                   if (generation != m_syncGeneration) {   // a newer synchronisation took over: drop it
-                     m_conn->send(Command::CheckpointDelete, checkpointNumberBody(c->number));
-                     step();
-                     return;
-                   }
-                   m_checkpoints[c->number] = w.owner;
-                   if (w.condition.empty()) {
-                     step();
-                     return;
-                   }
-                   m_conn->send(Command::ConditionSet, conditionSetBody(c->number, w.condition),
-                                [this, w, step](const Response& cr) {
-                                  if (!cr.ok()) {
-                                    m_errors[w.owner.key] =
-                                        tr("VICE did not accept the condition \"%1\"").arg(QString::fromStdString(w.condition));
-                                    emit message(tr("%1: %2").arg(w.owner.key, m_errors[w.owner.key]));
-                                    emit breakpointErrorsChanged();
-                                  }
-                                  step();
-                                });
-                 });
-  }
+  for (const auto& w : plan.wanted) setCheckpoint(w, generation, step);
+}
+
+// Sets one checkpoint, then its condition; step is called when VICE has answered.
+void DebugSession::setCheckpoint(const Checkpoint& w, int generation, const std::function<void()>& step) {
+  m_conn->send(Command::CheckpointSet, checkpointSetBody(w.start, w.end, true, true, w.ops),
+               [this, w, step, generation](const Response& r) {
+                 auto c = parseCheckpointInfo(r.body);
+                 if (!c || !r.ok()) {
+                   emit message(tr("VICE refused a checkpoint at $%1.").arg(w.start, 4, 16, QLatin1Char('0')));
+                   step();
+                   return;
+                 }
+                 if (generation != m_syncGeneration) {   // a newer synchronization took over: drop it
+                   m_conn->send(Command::CheckpointDelete, checkpointNumberBody(c->number));
+                   step();
+                   return;
+                 }
+                 m_checkpoints[c->number] = w.owner;
+                 if (w.condition.empty()) {
+                   step();
+                   return;
+                 }
+                 m_conn->send(Command::ConditionSet, conditionSetBody(c->number, w.condition),
+                              [this, w, step](const Response& cr) {
+                                if (!cr.ok()) {
+                                  m_errors[w.owner.key] =
+                                      tr("VICE did not accept the condition \"%1\"").arg(QString::fromStdString(w.condition));
+                                  emit message(tr("%1: %2").arg(w.owner.key, m_errors[w.owner.key]));
+                                  emit breakpointErrorsChanged();
+                                }
+                                step();
+                              });
+               });
 }
 
 void DebugSession::setBreakpoints(const QList<Breakpoint>& breakpoints) {

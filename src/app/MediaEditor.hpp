@@ -1,6 +1,6 @@
 #pragma once
 // Media manager for disk and tape images (*.d64, *.d71, *.d81, *.t64): the directory as the C64 lists it (PETSCII names in the
-// C64 font when the character ROM bundled with the app is found), the disk name and ID, free blocks, and a map of every sector
+// C64 font when VICE's character ROM is found), the disk name and ID, free blocks, and a map of every sector
 // (free, header/BAM/directory, which file). Files can be added (button or drag from Finder), extracted (button or drag to
 // Finder), deleted, renamed, moved, retyped, locked and validated; every change is one undo step. Run starts the disk (or one
 // file of it) in VICE.
@@ -10,16 +10,14 @@
 //   left:   disk header, directory, "blocks free"
 //   right:  disk name / ID, format, the sector map and its legend
 
+#include "DirectoryList.hpp"
 #include "DocumentEditor.hpp"
 #include "RelEditor.hpp"
+#include "SectorMap.hpp"
 
 #include "c64core/Gcr.hpp"
 #include "c64core/Media.hpp"
 #include "c64core/Tape.hpp"
-
-#include <QImage>
-#include <QStyledItemDelegate>
-#include <QTreeWidget>
 
 #include <functional>
 #include <memory>
@@ -31,75 +29,11 @@ class QLineEdit;
 class QMenu;
 class QGroupBox;
 class QTemporaryDir;
+class QVBoxLayout;
 class TapeMap;
-
-// Draws PETSCII with the C64 character ROM (upper case / graphics set).
-class PetsciiFont {
-public:
-  static const PetsciiFont& instance();
-  bool isValid() const { return m_rom.size() == 4096; }
-  // PETSCII bytes -> one 8x8 character each; reverse draws the inverted characters.
-  QImage render(const c64::Bytes& petscii, QColor fg, QColor bg, bool reverse = false) const;
-  static std::uint8_t screenCode(std::uint8_t petscii);
-  // for tests: use this ROM (empty for none) instead of looking for VICE's
-  static void overrideRom(const c64::Bytes& rom);
-private:
-  PetsciiFont();
-  c64::Bytes m_rom;
-};
-
-// One directory line: blocks, "name", type. Text columns hold ASCII (for accessibility and
-// tests); the delegate draws the PETSCII in kPetsciiRole.
-class DirectoryList : public QTreeWidget {
-  Q_OBJECT
-public:
-  static constexpr int kPetsciiRole = Qt::UserRole + 1;
-  explicit DirectoryList(QWidget* parent = nullptr);
-  std::function<QStringList(const QList<int>& rows)> exportForDrag;   // files written for a drag out
-signals:
-  void filesDropped(const QStringList& paths);
-protected:
-  void startDrag(Qt::DropActions supportedActions) override;
-  void dragEnterEvent(QDragEnterEvent* e) override;
-  void dragMoveEvent(QDragMoveEvent* e) override;
-  void dropEvent(QDropEvent* e) override;
-};
-
-class PetsciiDelegate : public QStyledItemDelegate {
-public:
-  using QStyledItemDelegate::QStyledItemDelegate;
-  void paint(QPainter* p, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
-  QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
-};
-
-// The sector map: one row per track, one cell per sector, colored by use.
-class SectorMap : public QWidget {
-  Q_OBJECT
-public:
-  explicit SectorMap(QWidget* parent = nullptr);
-  void setMap(const std::vector<std::vector<int>>& map, int maxSectors);
-  void setHighlight(const QList<int>& entries);   // directory indices drawn brighter
-  void setNames(const QStringList& entryNames) { m_names = entryNames; }
-  // G64 images: what reading each sector's GCR found (empty = no G64); bad sectors get a cross
-  void setStatus(const std::vector<std::vector<c64::GcrStatus>>& status);
-  static QColor errorColor() { return QColor(0xb0, 0x10, 0x40); }
-  QColor colorFor(int use) const;
-  int cellSize() const { return m_cell; }
-  QPoint cellCenter(int track, int sector) const;   // track 1-based
-  QSize sizeHint() const override;
-  QSize minimumSizeHint() const override;
-  QString describe(int track, int sector) const;
-protected:
-  void paintEvent(QPaintEvent*) override;
-  bool event(QEvent* e) override;
-private:
-  std::vector<std::vector<int>> m_map;
-  int m_maxSectors = 21;
-  int m_cell = 8;
-  QList<int> m_highlight;
-  QStringList m_names;
-  std::vector<std::vector<c64::GcrStatus>> m_status;
-};
+namespace gfx {
+class ToolRow;
+}
 
 class MediaEditor : public DocumentEditor {
   Q_OBJECT
@@ -193,6 +127,35 @@ private:
     bool locked = false, closed = true;
     int blocks = 0;
   };
+  // the parts of the window, made once by the constructor
+  QAction* addAction(const char* name, const QString& text, const QString& tip, void (MediaEditor::*command)(),
+                     const QKeySequence& key = {});
+  void createActions();
+  QWidget* createDirectory();
+  QGroupBox* createDiskBox();
+  QGroupBox* createSectorBox();
+  QGroupBox* createTapeBox();
+  QGroupBox* createG64Box();
+  void connectDirectory();
+  void createDialogs();
+
+  // the actions that ask or report something first
+  void onAddFiles() { addFiles(chooseFilesToAdd()); }
+  void onExtract();
+  void onDelete() { deleteSelected(); }
+  void onRename();
+  void onEditBytes();
+  void onMoveUp() { moveSelected(true); }
+  void onMoveDown() { moveSelected(false); }
+  void onValidate();
+  void onNewRel();
+  void onRecords();
+  void onRunFile() { runSelected(false); }
+  void onRunDisk() { runSelected(true); }
+  void onConvert() { convertAndReport(m_isTap ? ".t64" : ".tap"); }
+  void onSaveDisk() { convertAndReport(m_isG64 ? ".d64" : ".g64"); }
+  void convertAndReport(const QString& extension);
+
   std::vector<Row> rows() const;
   std::optional<c64::Bytes> readRow(int row) const;
   c64::Bytes uniqueName(const c64::Bytes& wanted) const;
@@ -207,6 +170,7 @@ private:
   void loadTap(const c64::Tap& tap);
   void refreshG64();
 
+  gfx::ToolRow* m_tools = nullptr;
   std::optional<c64::CbmDisk> m_disk;
   std::optional<c64::T64> m_tape;
   bool m_isTap = false;
@@ -231,6 +195,6 @@ private:
   QLabel* m_legend = nullptr;
   QLineEdit* m_name = nullptr;
   QLineEdit* m_id = nullptr;
-  QWidget* m_mapBox = nullptr;
+  QGroupBox* m_mapBox = nullptr;
   std::unique_ptr<QTemporaryDir> m_dragDir;
 };

@@ -27,6 +27,8 @@
 #include "UltimateClient.hpp"
 #include "UltimatePanel.hpp"
 #include "UltimateSettings.hpp"
+#include "ToolPaths.hpp"
+#include "UltimatePage.hpp"
 
 #include "c64core/Media.hpp"
 

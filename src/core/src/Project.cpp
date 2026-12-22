@@ -112,37 +112,4 @@ Project createKickAssProject(const std::string& name, const std::string& mainFil
   return p;
 }
 
-std::string kickAssStarterSource(const std::string& title) {
-  return "// " + title +
-         "\n"
-         "// Built with Kick Assembler. Cmd+B builds, Cmd+R builds and runs in VICE.\n"
-         "\n"
-         "BasicUpstart2(start)          // BASIC line \"10 SYS start\" so RUN starts the program\n"
-         "\n"
-         "        * = $0810 \"Main\"\n"
-         "start:\n"
-         "        lda #$00\n"
-         "        sta $d020             // border black\n"
-         "        sta $d021             // background black\n"
-         "        ldx #$00\n"
-         "print:\n"
-         "        lda message,x\n"
-         "        beq loop\n"
-         "        sta $0400 + 40*12 + 10,x\n"
-         "        lda #$01\n"
-         "        sta $d800 + 40*12 + 10,x\n"
-         "        inx\n"
-         "        jmp print\n"
-         "loop:\n"
-         "        inc $d020             // flash the border\n"
-         "        jmp loop\n"
-         "\n"
-         "        .encoding \"screencode_mixed\"\n"
-         "message:\n"
-         "        .text \"hello world!\"\n"
-         "        .byte 0\n";
-}
-
-std::string kickAssEmptySource(const std::string& fileName) { return "// " + fileName + "\n\n"; }
-
 }  // namespace c64

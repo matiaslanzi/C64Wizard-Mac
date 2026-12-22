@@ -75,7 +75,6 @@ public:
 
 signals:
   void openRequested(const QString& path, int line, int column, int length);
-  void searchFinished();
 
 private:
   struct FileResult {

@@ -6,10 +6,10 @@
 #include "ByteEditor.hpp"
 #include "CharScreenEditor.hpp"
 #include "CharsetEditor.hpp"
-#include "Preferences.hpp"
 #include "MainWindow.hpp"
 #include "MediaEditor.hpp"
 #include "SpriteEditor.hpp"
+#include "ToolPaths.hpp"
 
 #include "c64core/PixelOps.hpp"
 
@@ -685,7 +685,7 @@ void GraphicsGuiTests::charsetMulticolorMode() {
   CharsetEditor* c = openChars();
   c->setCurrentItem(68);
   QCOMPARE(c->project().mode, c64::TextCharMode::Hires);
-  QVERIFY(c->charMulticolorCheck()->isEnabled());   // never greyed out: ticking it switches the mode
+  QVERIFY(c->charMulticolorCheck()->isEnabled());   // never grayed out: ticking it switches the mode
   QVERIFY(!c->charMulticolorCheck()->isChecked());
   c->modeCombo()->setCurrentIndex(1);   // as the combo box does for a click or a key
   QCOMPARE(c->project().mode, c64::TextCharMode::Multicolor);
@@ -904,9 +904,9 @@ void GraphicsGuiTests::characterRomComesFromVice() {
 void GraphicsGuiTests::newCharsetStartsFromRomOrEmpty() {
   const QString up = m_tmp->filePath("up.charsetproject"), low = m_tmp->filePath("low.charsetproject"),
                 none = m_tmp->filePath("none.charsetproject");
-  QCOMPARE(m_w->createNewFile(up, nullptr, MainWindow::CharsetStart::RomUppercase), up);
-  QCOMPARE(m_w->createNewFile(low, nullptr, MainWindow::CharsetStart::RomLowercase), low);
-  QCOMPARE(m_w->createNewFile(none, nullptr, MainWindow::CharsetStart::Empty), none);
+  QCOMPARE(m_w->createNewFile(up, nullptr, newfile::CharsetStart::RomUppercase), up);
+  QCOMPARE(m_w->createNewFile(low, nullptr, newfile::CharsetStart::RomLowercase), low);
+  QCOMPARE(m_w->createNewFile(none, nullptr, newfile::CharsetStart::Empty), none);
   auto* c = qobject_cast<CharsetEditor*>(m_w->openGraphics(up));
   QVERIFY(c);
   QCOMPARE(c->project().chars[1].data, (c64::Bytes{0x18, 0x3c, 0x66, 0x7e, 0x66, 0x66, 0x66, 0x00}));   // "A"

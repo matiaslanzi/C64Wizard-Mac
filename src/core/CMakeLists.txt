@@ -27,7 +27,19 @@ add_library(c64core STATIC
 )
 add_library(c64::core ALIAS c64core)
 
-target_include_directories(c64core PUBLIC include)
+# The text files of data/ are compiled in (EmbeddedFiles.hpp).
+foreach(folder templates schemes)
+  file(GLOB data_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/data/${folder}/*")
+  set(generated "${CMAKE_CURRENT_BINARY_DIR}/embedded_${folder}.cpp")
+  add_custom_command(OUTPUT "${generated}"
+    COMMAND ${CMAKE_COMMAND} -DOUTPUT=${generated} -DFUNCTION=${folder}
+            -DDIR=${CMAKE_CURRENT_SOURCE_DIR}/data/${folder} -P "${PROJECT_SOURCE_DIR}/cmake/EmbedFiles.cmake"
+    DEPENDS ${data_files} "${PROJECT_SOURCE_DIR}/cmake/EmbedFiles.cmake"
+    COMMENT "Embedding data/${folder}" VERBATIM)
+  target_sources(c64core PRIVATE "${generated}")
+endforeach()
+
+target_include_directories(c64core PUBLIC include PRIVATE src)
 target_link_libraries(c64core PRIVATE nlohmann_json::nlohmann_json)
 
 target_compile_options(c64core PRIVATE -Wall -Wextra -Wpedantic -Wshorten-64-to-32)

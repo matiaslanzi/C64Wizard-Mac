@@ -3,6 +3,7 @@
 #include "MainWindow.hpp"
 #include "SampleLibrary.hpp"
 #include "Tutorials.hpp"
+#include "BundledCopy.hpp"
 
 #include "c64core/ProjectFile.hpp"
 #include "c64core/Toolchain.hpp"
@@ -303,7 +304,7 @@ void TutorialsGuiTests::updatedLessonsAskOnlyWhenEdited() {
   };
   // a copy of an older version of the lesson, never edited: updated silently, no backup
   QVERIFY(write(main, "10 PRINT \"THE OLD LESSON\"\n"));
-  QVERIFY(write(QDir(copy).filePath(".c64wizard-sample"), MainWindow::sampleTreeVersion(copy).toLatin1() + "\n"));
+  QVERIFY(write(QDir(copy).filePath(".c64wizard-sample"), bundledcopy::treeVersion(copy).toLatin1() + "\n"));
   QVERIFY(!m_w->openTutorialLesson(t, l).isEmpty());
   QCOMPARE(asked, 0);
   QCOMPARE(read(main), bundled);
@@ -313,7 +314,7 @@ void TutorialsGuiTests::updatedLessonsAskOnlyWhenEdited() {
   QCOMPARE(asked, 0);
   // an older version that you edited: asked once ("No" keeps your copy) ...
   QVERIFY(write(main, "10 PRINT \"THE OLD LESSON\"\n"));
-  QVERIFY(write(QDir(copy).filePath(".c64wizard-sample"), MainWindow::sampleTreeVersion(copy).toLatin1() + "\n"));
+  QVERIFY(write(QDir(copy).filePath(".c64wizard-sample"), bundledcopy::treeVersion(copy).toLatin1() + "\n"));
   QVERIFY(write(main, "10 PRINT \"MY OWN CHANGE\"\n"));
   QVERIFY(!m_w->openTutorialLesson(t, l).isEmpty());
   QCOMPARE(asked, 1);

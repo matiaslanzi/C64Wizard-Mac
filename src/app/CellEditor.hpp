@@ -6,7 +6,7 @@
 //
 // Layout (EditorColumns, so nothing moves on hover or on a mode switch):
 //   left:   characters + their color (subclasses add above, e.g. the tile list)
-//   centre: editor actions, tools, canvas, status
+//   center: editor actions, tools, canvas, status
 //   right:  mode, colors, palette (subclasses add below, e.g. size and screens)
 
 #include "DocumentEditor.hpp"
@@ -123,6 +123,10 @@ protected:
   QLabel* m_status = nullptr;
 
 private:
+  void createCanvas();
+  void createTools();
+  QWidget* createCharacterColumn();
+  QWidget* createColorColumn();
   void onPressed(QPoint cell, Qt::MouseButton button);
   void onDragged(QPoint cell);
   void onReleased(QPoint cell, Qt::MouseButton button);

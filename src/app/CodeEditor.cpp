@@ -1,35 +1,38 @@
 // The source editor (see CodeEditor.hpp): highlighting, the gutter, the minimap.
 
 #include "CodeEditor.hpp"
-#include "Branding.hpp"
-#include "c64core/SourceLinks.hpp"
 
+#include "AppSettings.hpp"
+#include "Branding.hpp"
 #include "EditTools.hpp"
 #include "FindBar.hpp"
 #include "Keybindings.hpp"
 #include "ThemeManager.hpp"
-#include <QCoreApplication>
-#include <QWheelEvent>
-#include <QTextLayout>
-#include <QAbstractTextDocumentLayout>
-#include <QSettings>
-#include <QScrollBar>
 
+#include "c64core/SourceLinks.hpp"
+
+#include <QAbstractTextDocumentLayout>
 #include <QContextMenuEvent>
+#include <QCoreApplication>
 #include <QFile>
+#include <QFontDatabase>
 #include <QHash>
 #include <QMap>
 #include <QMenu>
 #include <QMimeData>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
+#include <QSaveFile>
+#include <QScrollBar>
+#include <QSettings>
+#include <QTextBlock>
+#include <QTextLayout>
+#include <QTextStream>
+#include <QWheelEvent>
+
 #include <algorithm>
 #include <optional>
-#include <QMouseEvent>
-#include <QPainterPath>
-#include <QFontDatabase>
-#include <QPainter>
-#include <QSaveFile>
-#include <QTextBlock>
-#include <QTextStream>
 
 // ------------------------------------------------------------------ highlighter
 
@@ -346,7 +349,7 @@ void Minimap::paintEvent(QPaintEvent* event) {
 }
 
 void Minimap::scrollTo(int y) {
-  // centre the editor on the line under the mouse
+  // center the editor on the line under the mouse
   const int line = lineAt(y);
   m_editor->verticalScrollBar()->setValue(line - 1 - m_editor->visibleLineCount() / 2);
 }
@@ -401,7 +404,7 @@ CodeEditor::CodeEditor(QWidget* parent) : QPlainTextEdit(parent) {
 
   m_lineNumbers = new LineNumberArea(this);
   m_minimap = new Minimap(this);
-  m_minimapOn = minimapSetting();
+  m_minimapOn = settings::minimap();
   m_minimap->setVisible(m_minimapOn);
 
   connect(this, &QPlainTextEdit::blockCountChanged, this, &CodeEditor::updateMargins);
@@ -426,11 +429,11 @@ void CodeEditor::applyTheme() {
   QFont font = theme.editorFont();
   // BASIC as the C64 shows it: with the C64 font, its upper case and graphics set does it
   if (auto* b = qobject_cast<BasicHighlighter*>(m_highlighter)) {
-    const std::optional<QFont> c64 = basicUppercaseSetting() ? theme.basicC64Font() : std::nullopt;
+    const std::optional<QFont> c64 = settings::basicUppercase() ? theme.basicC64Font() : std::nullopt;
     if (c64) font = *c64;
-    b->setDisplay(!basicUppercaseSetting() ? BasicHighlighter::Display::AsTyped
-                  : c64                    ? BasicHighlighter::Display::C64Font
-                                           : BasicHighlighter::Display::Uppercase);
+    b->setDisplay(!settings::basicUppercase() ? BasicHighlighter::Display::AsTyped
+                  : c64                       ? BasicHighlighter::Display::C64Font
+                                              : BasicHighlighter::Display::Uppercase);
   }
   setFont(font);
   document()->setDefaultFont(font);
@@ -575,10 +578,6 @@ void CodeEditor::resizeEvent(QResizeEvent* event) {
   const QRect vp = viewport()->geometry();
   m_minimap->setGeometry(QRect(vp.right() + 1, cr.top() + top, Minimap::kWidth, cr.height() - top));
 }
-
-bool CodeEditor::minimapSetting() { return QSettings().value("editor/minimap", true).toBool(); }
-
-bool CodeEditor::basicUppercaseSetting() { return QSettings().value("editor/basicUppercase", true).toBool(); }
 
 bool CodeEditor::basicUppercase() const {
   auto* b = qobject_cast<BasicHighlighter*>(m_highlighter);
@@ -750,7 +749,7 @@ void CodeEditor::paintLineNumbers(QPaintEvent* event) {
         p.drawEllipse(dot);
       }
       if (bps.contains(line)) {
-        // filled red: set; hollow red: disabled; hollow grey: no code there; white plus: condition
+        // filled red: set; hollow red: disabled; hollow gray: no code there; white plus: condition
         const Breakpoint& b = bps[line];
         const bool unresolved = m_unresolved.contains(line);
         const bool hollow = unresolved || !b.enabled;
@@ -995,8 +994,7 @@ void CodeEditor::contextMenuEvent(QContextMenuEvent* event) {
     QString title = tr("Open Link");
     if (navigator && link.fragment().startsWith("/opcodes/"))
       title = tr("Open %1 in the Opcode Table").arg(wordAt(event->pos()).section('.', 0, 0).toUpper());
-    else if (navigator)
-      title = tr("Open $%1 in the Memory Map").arg(link.fragment().section('/', -1));
+    else if (navigator) title = tr("Open $%1 in the Memory Map").arg(link.fragment().section('/', -1));
     QAction* open = menu->addAction(title, this, [link] { branding::openUrl(link); });
     open->setObjectName("OpenLinkContext");
     open->setToolTip(link.toString());

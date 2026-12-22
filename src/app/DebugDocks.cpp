@@ -1,9 +1,10 @@
 // The Watches and Breakpoints docks (see DebugDocks.hpp).
 
 #include "DebugDocks.hpp"
-#include "ThemeManager.hpp"
 
 #include "GraphicsWidgets.hpp"
+#include "QtConversions.hpp"
+#include "ThemeManager.hpp"
 
 #include "c64core/DebugInfo.hpp"
 #include "c64core/DebugTools.hpp"
@@ -32,9 +33,6 @@
 #include <memory>
 
 namespace {
-
-QString qs(const std::string& s) { return QString::fromStdString(s); }
-QString hex4(quint16 a) { return QString("$%1").arg(a, 4, 16, QLatin1Char('0')); }
 
 QFont fixedFont() { return QFontDatabase::systemFont(QFontDatabase::FixedFont); }
 
@@ -166,7 +164,7 @@ void WatchView::rebuild() {
     if (format != c64::WatchFormat::Hex) notes << c64::toString(format);
     item->setText(0, name);
     item->setToolTip(0, notes.isEmpty() ? name : name + " (" + notes.join(", ") + ")");
-    item->setText(1, w.literalValue ? hex4(static_cast<quint16>(w.address)) : QString());
+    item->setText(1, w.literalValue ? hexAddress(static_cast<quint16>(w.address)) : QString());
     const int row = static_cast<int>(i);
     item->setText(2, row < m_current.size() ? m_current[row] : QString());
     if (row < m_changed.size() && m_changed[row]) item->setForeground(2, kChanged);
@@ -206,7 +204,7 @@ void WatchView::refresh(const MemoryReader& read, const c64::DebugInfo* info) {
     }
     const int n = c64::watchByteCount(w);
     const quint16 end = static_cast<quint16>(std::min(0xffff, *address + n - 1));
-    const QString where = hex4(*address);
+    const QString where = hexAddress(*address);
     read(*address, end, [this, row, generation, where](const QByteArray& bytes) {
       if (generation != m_generation || row >= static_cast<int>(m_watches.size())) return;
       const c64::Bytes b(bytes.begin(), bytes.end());
@@ -553,7 +551,7 @@ void BreakpointsView::setItems(const QList<DebugSession::Breakpoint>& breakpoint
     if (b.isRaster()) {
       location = tr("Raster line %1 ($%2)").arg(b.rasterLine).arg(b.rasterLine, 3, 16, QLatin1Char('0'));
     } else if (b.file.isEmpty()) {
-      location = hex4(static_cast<quint16>(b.address));
+      location = hexAddress(static_cast<quint16>(b.address));
     } else {
       const QString rel = baseDir.isEmpty() ? QFileInfo(b.file).fileName() : QDir(baseDir).relativeFilePath(b.file);
       location = QString("%1:%2").arg(rel).arg(b.line);
@@ -750,13 +748,13 @@ void DisassemblyView::showMemory(quint16 memStart, const QByteArray& memory, qui
     QStringList bytes;
     for (int i = 0; i < ins.length && off + static_cast<std::size_t>(i) < mem.size(); ++i)
       bytes << QString("%1").arg(mem[off + static_cast<std::size_t>(i)], 2, 16, QLatin1Char('0'));
-    item->setText(ColAddress, hex4(static_cast<quint16>(at)));
+    item->setText(ColAddress, hexAddress(static_cast<quint16>(at)));
     item->setText(ColBytes, bytes.join(' '));
     item->setText(ColInstruction, qs(ins.text));
     QStringList where;
     if (info) {
       for (const auto& label : info->labelsAt(static_cast<std::uint16_t>(at))) where << qs(label) + ":";
-      if (auto loc = info->locationFor(static_cast<std::uint16_t>(at)); loc && !qs(loc->file).startsWith("KickAss.jar:"))
+      if (auto loc = info->locationFor(static_cast<std::uint16_t>(at)); loc && !c64::isKickAssInclude(loc->file))
         where << QString("%1:%2").arg(QFileInfo(qs(loc->file)).fileName()).arg(loc->line);
     }
     item->setText(ColWhere, where.join("  "));

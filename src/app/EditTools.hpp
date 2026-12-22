@@ -76,8 +76,6 @@ public:
   // before saving: re-indents an assembler file when "Format on save" is on
   void formatOnSave(CodeEditor* ed);
 
-  static c64::kickass::FormatOptions formatOptions();   // from Preferences
-  static bool formatOnSaveSetting();
   static QString indentUnit();                         // a tab, or 4 spaces
 
   // Replaces lines first..last (0-based) of the editor with text as one undo step. Keeps the

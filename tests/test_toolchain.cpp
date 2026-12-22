@@ -2,6 +2,7 @@
 
 #include "c64core/Toolchain.hpp"
 #include "c64core/Project.hpp"
+#include "c64core/Templates.hpp"
 
 #include <gtest/gtest.h>
 
@@ -112,7 +113,7 @@ TEST(Templates, NewKickAssProject) {
   EXPECT_EQ(p.mainDocument, "main.asm");
   EXPECT_EQ(p.elements[0].assembler, AssemblerType::KickAssembler);
   EXPECT_EQ(p.elements[0].type, ElementType::AsmSource);
-  const std::string src = kickAssStarterSource("My Game");
+  const std::string src = templates::source(templates::Kind::Project, MachineType::C64, "", "My Game", "");
   EXPECT_NE(src.find("BasicUpstart2"), std::string::npos);
 }
 

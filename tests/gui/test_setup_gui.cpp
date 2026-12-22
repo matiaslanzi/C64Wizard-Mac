@@ -3,6 +3,7 @@
 #include "MainWindow.hpp"
 #include "Preferences.hpp"
 #include "SetupWizard.hpp"
+#include "ToolPaths.hpp"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -414,7 +415,7 @@ void SetupGuiTests::otherMachineEmulators() {
   const QString x64 = makeExe(bin + "x64sc", "exit 0");
   ToolPaths t = ToolPaths::load();
   QCOMPARE(t.vice, x64);
-  QVERIFY(t.xvicProgram().isEmpty());
+  QVERIFY(t.emulatorProgram("xvic").isEmpty());
   QVERIFY(!setup::checkViceEmulator(t, "xpet").ok);
   for (const QString& e : ToolPaths::viceEmulators()) makeExe(bin + e, "exit 0");
   for (const QString& e : ToolPaths::viceEmulators()) {

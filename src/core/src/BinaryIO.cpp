@@ -72,12 +72,6 @@ Bytes ByteReader::block(std::size_t n) {
   return b;
 }
 
-Bytes Chunk::toBytes() const {
-  ByteWriter w;
-  appendChunk(w, type, data);
-  return w.take();
-}
-
 std::optional<Chunk> readChunk(ByteReader& in) {
   if (in.position() + 6 >= in.size()) return std::nullopt;
   Chunk c;

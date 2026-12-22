@@ -3,28 +3,29 @@
 // debugger, find, Ultimate, hardware tests), the menus and toolbar, builds, running in VICE or
 // Retro Debugger, and the debugger session.
 
+#include "DebugDocks.hpp"
 #include "DebugSession.hpp"
-
-#include <QSet>
-#include <functional>
-
-#include "c64core/Machine.hpp"
+#include "NewFile.hpp"
+#include "ToolPaths.hpp"
 
 #include "c64core/DebugInfo.hpp"
+#include "c64core/Machine.hpp"
 #include "c64core/Project.hpp"
+#include "c64core/RetroDebugger.hpp"
 #include "c64core/Toolchain.hpp"
 
-#include <QDate>
+#include <QFileInfo>
 #include <QMainWindow>
 #include <QMap>
 #include <QSet>
+#include <QTabWidget>
+
 #include <functional>
 #include <optional>
 
 class QTreeWidget;
 class QTreeWidgetItem;
 class QPlainTextEdit;
-class QTabWidget;
 class QProcess;
 class QAction;
 class CodeEditor;
@@ -37,9 +38,6 @@ class Client;
 }
 class RegistersView;
 class MemoryView;
-class WatchView;
-class BreakpointsView;
-class DisassemblyView;
 namespace tutorials {
 struct Tutorial;
 struct Lesson;
@@ -76,9 +74,6 @@ public:
   class ByteEditor* openBytes(const QString& path);
   class ByteEditor* openImageEntryBytes(class MediaEditor* media, int row);
   class ByteEditor* currentByteEditor() const;
-  bool createBinaryFile(const QString& path, int size, const QString& fill, QString* error = nullptr);
-  // Writes a new file of the type its extension names (.asm, .bas, .spriteproject,
-  // .charsetproject). Returns the path, or empty with *error set.
   // Help > Setup Wizard… (also shown at the first launch when a tool is missing)
   void runSetupWizard();
   // shows or hides every source editor's minimap after the setting changed
@@ -91,11 +86,10 @@ public:
   void showFindBar(bool replace);
   void showFindInProject(bool replace);
   class FindInProject* findInProject() const { return m_findPanel; }
-  // how File > New File starts a character set
-  enum class CharsetStart { RomUppercase, RomLowercase, Empty };
-  QString createNewFile(const QString& path, QString* error = nullptr, CharsetStart start = CharsetStart::RomUppercase);
-  static bool isGraphicsFile(const QString& path);
-  static bool isMediaFile(const QString& path);   // .d64 .d71 .d81 .t64 .tap
+  // Writes a new file for the project's machine, of the type its extension names (NewFile.hpp).
+  // Returns the path, or empty with *error set.
+  QString createNewFile(const QString& path, QString* error = nullptr,
+                        newfile::CharsetStart start = newfile::CharsetStart::RomUppercase);
   // Starts VICE autostarting program (a .prg, a disk, or "disk.d64:name" for one file of it).
   bool launchVice(const QString& program, const QString& symbols);
   // Starts C64 65XE NES Debugger / Retro Debugger with the program, its Kick Assembler .dbg or
@@ -111,11 +105,10 @@ public:
   // Returns the project path, or empty on failure.
   QString createProject(const QString& name, const QString& parent, c64::MachineType machine = c64::MachineType::C64,
                         const QString& memory = {});
-  // The open project's machine (C64 without a project), its model (machines::models: the
-  // VIC-20's memory, the PET 8032 ...) and the VIC-20 memory.
+  // The open project's machine (C64 without a project), and its model (machines::models: the
+  // VIC-20's memory, the PET 8032 ...).
   c64::MachineType machine() const;
   std::string model() const;
-  c64::Vic20Memory vic20Memory() const;
   // Changes the open project's machine (Project > Project Settings… does this). One step,
   // the project is marked changed.
   void setProjectMachine(c64::MachineType machine, const QString& model);
@@ -137,7 +130,8 @@ public:
   bool runProgram(const QString& program, const QString& symbols);
   // Builds the main document (or the BASIC listing in front); done(ok, program path, VICE
   // symbol path or empty)
-  void build(std::function<void(bool ok, const QString& program, const QString& symbols)> done = {});
+  using BuildDone = std::function<void(bool ok, const QString& program, const QString& symbols)>;
+  void build(BuildDone done = {});
   // The project's machine is one C64Wizard doesn't support (only machines VICE emulates, such
   // as the MEGA65 or Commander X16 of imported .c64 projects): Run and Debug are off for it.
   bool unsupportedMachine() const;
@@ -154,9 +148,6 @@ public:
   bool ensureLibraryChoice();
   // tests: answers that question instead of the dialog (false = Cancel)
   std::function<bool(bool& copy, QString& folder)> askLibraryChoice;
-  static QString freeOldSampleName(const QString& target, const QDate& date);
-  // the version stamp of a sample or lesson folder: a hash of its files (build output left out)
-  static QString sampleTreeVersion(const QString& dir);
   // tests: answers the update question instead of a message box (QMessageBox::Yes / No)
   std::function<int(const QString& name, const QString& oldPath)> askSampleUpdate;
   static QStringList sampleProjectNames();
@@ -204,6 +195,7 @@ public:
   std::function<bool()> confirmUltimateWrite;
   class UltimatePanel* ultimatePanel() const { return m_ultimatePanel; }
   class HardwareTestsPanel* hardwareTests() const { return m_hwTests; }
+  class UltimateWatchPoller* watchPoller() const { return m_watchPoller; }
   QAction* runOnUltimateAction() const { return m_runUltimateAction; }
   QAction* resetUltimateAction() const { return m_resetUltimateAction; }
   void updateUltimateActions();
@@ -218,25 +210,71 @@ protected:
   void dropEvent(QDropEvent* event) override;
 
 private:
-  // project
+  // item data of the Project panel and the Problems list
+  static constexpr int kPathRole = Qt::UserRole + 1;
+  static constexpr int kLineRole = Qt::UserRole + 2;
+  static constexpr int kColumnRole = Qt::UserRole + 3;
+
+  // ---- the window's parts, made once by the constructor (MainWindow.cpp, MainWindowMenus.cpp)
+  void createTabs();
+  void createProjectDock();
+  void createOutputDocks();
+  void createDebugDocks();
+  void createFindDock();
+  void createEmptyStateHints();
+  QDockWidget* addDock(const QString& title, const QString& name, QWidget* content, Qt::DockWidgetArea area);
+  static void showDock(QDockWidget* dock);   // in front of its tab group
+  void createFileMenu();
+  void createEditMenu();
+  void createFindMenu(QMenu* edit);
+  void createProjectMenu();
+  QMenu* createBuildMenu();
+  void createDebugMenu();
+  void createHelpMenu();
+  void addSamplesMenu(QMenu* help);
+  void addTutorialMenus(QMenu* help);
+  void createViewMenu();
+  void addColorSchemeMenu(QMenu* view);
+  void createToolbars(QMenu* buildMenu);
+  void setupUltimate(QMenu* buildMenu, class QToolBar* buildToolbar);
+  void addWindowMenu(QAction* before);
+  void fillRecentMenu();
+
+  // ---- menu commands
   void onNewProject();
   void onNewFile();
+  void onOpen();
+  void onOpenFile();
+  void onOpenInByteEditor();
+  void onSave();
+  void onSaveProjectAs();
+  void onExportForeignProject();
   void onAddFiles();
   void onSetMainDocument();
+  void onFindNext();
+  void onUseSelectionForFind();
+  void onGoTo();
+
+  // ---- project
+  bool loadProject(const QString& path);
+  void offerSupportedMachine();
+  void logForeignAssemblers(bool imported);
+  void newBinaryFile(const QString& path);
   // canBeMain: the file becomes the main document of a project that has none (not for exports,
   // which are data for a program).
   void addToProject(const QString& absolutePath, bool canBeMain = true);
   bool projectHas(const QString& absolutePath) const;
   void offerProjectForExports(DocumentEditor* editor);   // "Include the file in the project"
   QString relativeToProject(const QString& absolutePath) const;
-  void onOpen();
-  void onOpenFile();
-  void onSaveProjectAs();
-  void onExportForeignProject();
-  // copies source to target on first use (asks before replacing an outdated copy), then opens it
+  QString resolve(const std::string& projectRelative) const;
+  // Copies source to target on first use, brings an outdated copy up to date (asking first when
+  // it holds changes), then opens it.
   QString openBundledCopy(const QString& source, const QString& target, const QString& name, const QString& title,
                           const QString& kind);
+  bool updateBundledCopy(const QString& source, const QString& target, const QString& name, const QString& title,
+                         const QString& kind);
   void refreshTree();
+  void showProjectPanelMenu(const QPoint& pos);
   void removeFromProject(const QString& path);   // the file stays on disk
   void askRenameProjectFile(const QString& path);
   void askDeleteProjectFile(const QString& path);
@@ -244,12 +282,42 @@ private:
   // "Create or load project" over the tabs with no project open, "Create or load files" in the
   // Project panel when the project has no files
   void updateEmptyStates();
-  class EmptyStateLabel* m_noProjectHint = nullptr;
-  class EmptyStateLabel* m_noFilesHint = nullptr;
-  QString resolve(const std::string& projectRelative) const;
+  void updateProjectTitle();
+  void fillMachineCombos(class QComboBox* machineBox, class QComboBox* modelBox, c64::MachineType current, const QString& model,
+                         QLabel* note = nullptr);
+  QString emulatorName(c64::MachineType m) const;
+  QString machineTitle() const;   // "VIC-20 +8K", "PET 8032", "C64 DTV"; empty for a plain C64
 
-  // editing
+  // ---- editor tabs
+  // Every open editor of a type, in tab order.
+  template <class Editor>
+  QList<Editor*> openTabs() const {
+    QList<Editor*> out;
+    for (int i = 0; i < m_tabs->count(); ++i)
+      if (auto* editor = qobject_cast<Editor*>(m_tabs->widget(i))) out << editor;
+    return out;
+  }
+  // The open editor of a file, null when there is none. The same file may arrive through another
+  // path (Kick Assembler reports /private/var/... for /var/..., symlinked folders), so canonical
+  // paths are compared too.
+  template <class Editor>
+  Editor* findTab(const QString& path) const {
+    const QString clean = QFileInfo(path).absoluteFilePath();
+    const QString canonical = QFileInfo(path).canonicalFilePath();
+    for (Editor* editor : openTabs<Editor>())
+      if (editor->filePath() == clean || (!canonical.isEmpty() && QFileInfo(editor->filePath()).canonicalFilePath() == canonical))
+        return editor;
+    return nullptr;
+  }
+  void addTab(QWidget* editor, const QString& title, const QString& tip);
+  void connectDocumentEditor(DocumentEditor* editor);
+  DocumentEditor* createGraphicsEditor(const QString& path);
+  DocumentEditor* createMediaEditor(const QString& path);
+  void addByteEditorTab(class ByteEditor* editor, const QString& title, const QString& tip);
+  class ByteEditor* openByteTab(const QString& path);
+  void closeTab(int index);
   DocumentEditor* currentGraphicsEditor() const;
+  // file path, unsaved changes and saving of any editor tab (code or graphics)
   static QString tabPath(QWidget* tab);
   static bool tabDirty(QWidget* tab);
   bool saveTab(QWidget* tab);
@@ -257,29 +325,56 @@ private:
   bool maybeSaveAll();
   void updateTabTitle(QWidget* tab);
 
-  // build & run
-  void buildBasic(const QString& source, std::function<void(bool, const QString&, const QString&)> done);
-  void run();
+  // ---- build
   QString buildSource() const;
-  // D64/D81 build target of source: writes the program and the element's diskFiles to the
-  // disk; returns its path (empty when the target is not a disk, or on error with *error set)
-  QString writeDiskTarget(const QString& source, const QString& program, QString* error);
+  bool confirmAssembler(const QString& source);
+  void clearBuildResults();
+  void setBuilding(bool on);
+  void finishKickAssBuild(const c64::KickAssBuild& build, const QString& source, bool started, int exitCode,
+                          const BuildDone& done);
+  void buildBasic(const QString& source, const BuildDone& done);
+  bool putOnTarget(const QString& source, QString& product);
+  // D64/D81/T64/TAP build target of source: writes the program and the element's diskFiles to the
+  // image; returns its path (empty when the target is a program, or on error with *error set)
+  QString writeImageTarget(const QString& source, const QString& program, QString* error);
+  void reloadMediaTabs(const QString& image);
   void showDiagnostics(const std::vector<c64::Diagnostic>& diags, const QString& sourceDir);
   void jumpToDiagnostic(QTreeWidgetItem* item);
   void log(const QString& line);
 
-  void addWindowMenu(QAction* before);
-  void addRecentProject(const QString& path);
-  void fillRecentMenu();
+  // ---- run
+  void run();
+  bool startProgram(const QString& program, const QStringList& args, const QString& dir);   // on its own
+  QString viceFor(c64::MachineType m) const;   // the VICE emulator of the machine and model
+  QString findVice();                          // the project's, or empty after saying it is missing
+  QString viceProgramName() const { return QString::fromStdString(c64::machines::viceProgram(machine(), model())); }
+  bool usesC64Debugger(ToolPaths::Emulator chosen) const;
+  QString writeBreakpointsFile(const c64::retrodebugger::Launch& launch);
+  bool debugInC64Debugger(const QString& exe, const QStringList& args, const QString& dir, const QString& program,
+                          const QString& symbols, const QString& debugInfo);
 
-  // debugging
+  // ---- debugging
+  void connectDebugger();
+  MemoryReader memoryReader();
+  void showDebugDocks();
   void startOrContinueDebugging();
-  void toggleBreakpointAtCursor();
+  void debugInVice(const QString& program, const QString& symbols);
   void onDebugStateChanged(DebugSession::State state);
   void onStoppedAt(quint16 pc);
+  void showStoppedInBasic(quint16 pc);
+  void showStoppedInCode(quint16 pc);
   void clearExecutionLine();
+  void showSourceForAddress(quint16 address);
+
+  // ---- breakpoints and watches
+  void connectWatches();
+  void connectBreakpoints();
+  void toggleBreakpointAtCursor();
+  void toggleInList(const DebugSession::Breakpoint& breakpoint);
   void onEditorBreakpointToggled(CodeEditor* editor);
   void collectBreakpointsFromEditors();
+  void collectBreakpointsFrom(CodeEditor* editor);
+  void loadBreakpointsFromProject();
   void storeBreakpointsInProject();
   void applyBreakpointsToEditor(CodeEditor* editor);
   void showUnresolvedBreakpoints(const QMap<QString, QList<int>>& unresolved);
@@ -289,32 +384,69 @@ private:
   QSet<quint16> breakpointAddresses() const;
   CodeEditor* editorFor(const QString& file) const;
   void editBreakpointAtLine(CodeEditor* editor, int line);
-  void showSourceForAddress(quint16 address);
   void storeWatchesInProject();
   void addWatchFromEditor(const QString& expression);
-  void readMemoryForDocks(quint16 start, quint16 end, std::function<void(const QByteArray&)> done);
 
+  // ---- the Ultimate
+  const c64::DebugInfo* currentLabels() const;   // the debugger's, else the last build's
+  void logUltimate(const QString& line);
+
+  // the project
   std::optional<c64::Project> m_project;
   QString m_projectPath;   // native project file, empty if imported and not saved yet
   QString m_baseDir;       // folder element paths are relative to
   bool m_projectDirty = false;
-  QTreeWidget* m_tree = nullptr;
+
+  // the window's parts
   QTabWidget* m_tabs = nullptr;
-  QPlainTextEdit* m_output = nullptr;
+  QTreeWidget* m_tree = nullptr;       // the Project panel
   QTreeWidget* m_problems = nullptr;
+  QPlainTextEdit* m_output = nullptr;
+  class FindInProject* m_findPanel = nullptr;
+  class EditTools* m_editTools = nullptr;
+  class EmptyStateLabel* m_noProjectHint = nullptr;
+  class EmptyStateLabel* m_noFilesHint = nullptr;
+  QDockWidget* m_projectDock = nullptr;
+  QDockWidget* m_problemsDock = nullptr;
+  QDockWidget* m_outputDock = nullptr;
+  QDockWidget* m_findDock = nullptr;
+  QDockWidget* m_registersDock = nullptr;
+  QDockWidget* m_memoryDock = nullptr;
+  QDockWidget* m_watchDock = nullptr;
+  QDockWidget* m_breakpointsDock = nullptr;
+  QDockWidget* m_disasmDock = nullptr;
+  QMenu* m_recentMenu = nullptr;
+  QAction* m_minimapAction = nullptr;
+
+  // build and run
   QProcess* m_buildProcess = nullptr;
-  void fillMachineCombos(class QComboBox* machineBox, class QComboBox* modelBox, c64::MachineType current, const QString& model,
-                         class QLabel* note = nullptr);
-  void updateProjectTitle();
-  QString emulatorName(c64::MachineType m) const;
-  QString viceFor(c64::MachineType m) const;   // the VICE emulator of the machine and model
-  QString viceProgramName() const { return QString::fromStdString(c64::machines::viceProgram(machine(), model())); }
-  QString machineTitle() const;   // "VIC-20 +8K", "PET 8032", "C64 DTV"; empty for a plain C64
   QProcess* m_c64Debugger = nullptr;   // started by Start Debugging; its own process group
+  std::optional<c64::DebugInfo> m_buildInfo;   // the last build's labels (for the Ultimate's docks)
   QAction* m_buildAction = nullptr;
   QAction* m_runAction = nullptr;
-  QAction* m_runUltimateAction = nullptr;
-  QAction* m_resetUltimateAction = nullptr;
+
+  // debugging
+  DebugSession* m_debug = nullptr;
+  // absolute file path -> its breakpoints; key "" holds the address breakpoints
+  QMap<QString, QList<DebugSession::Breakpoint>> m_breakpoints;
+  QList<DebugSession::Watchpoint> m_watchpoints;
+  QMap<QString, QList<int>> m_unresolved;   // breakpoints with no code after the last build
+  RegistersView* m_registersView = nullptr;
+  MemoryView* m_memoryView = nullptr;
+  WatchView* m_watchView = nullptr;
+  BreakpointsView* m_breakpointsView = nullptr;
+  DisassemblyView* m_disasmView = nullptr;
+  QAction* m_debugAction = nullptr;   // Start Debugging / Continue (F5)
+  QAction* m_pauseAction = nullptr;
+  QAction* m_stopDebugAction = nullptr;
+  QAction* m_stepIntoAction = nullptr;
+  QAction* m_stepOverAction = nullptr;
+  QAction* m_stepOutAction = nullptr;
+  QAction* m_stepBasicAction = nullptr;
+  QAction* m_runToCursorAction = nullptr;
+  QAction* m_toggleBreakpointAction = nullptr;
+
+  // the Ultimate
   ultimate::Client* m_ultimate = nullptr;
   bool m_ultimateWritesAllowed = false;
   QLabel* m_ultimateStatus = nullptr;
@@ -323,43 +455,7 @@ private:
   class HardwareTestsPanel* m_hwTests = nullptr;
   QDockWidget* m_hwTestsDock = nullptr;
   QString m_hwTestsFolder;
-  void setupUltimate(QMenu* buildMenu, class QToolBar* buildToolbar);
   class UltimateWatchPoller* m_watchPoller = nullptr;
-  std::optional<c64::DebugInfo> m_buildInfo;   // the last build's labels (for the Ultimate's docks)
-public:
-  const c64::DebugInfo* currentLabels() const;   // the debugger's, else the last build's
-  class UltimateWatchPoller* watchPoller() const { return m_watchPoller; }
-private:
-  void logUltimate(const QString& line);
-
-  QMenu* m_recentMenu = nullptr;
-  DebugSession* m_debug = nullptr;
-  // absolute file path -> its breakpoints; key "" holds the address breakpoints
-  QMap<QString, QList<DebugSession::Breakpoint>> m_breakpoints;
-  QList<DebugSession::Watchpoint> m_watchpoints;
-  QMap<QString, QList<int>> m_unresolved;   // breakpoints with no code after the last build
-  RegistersView* m_registersView = nullptr;
-  MemoryView* m_memoryView = nullptr;
-  QDockWidget* m_registersDock = nullptr;
-  QDockWidget* m_memoryDock = nullptr;
-  WatchView* m_watchView = nullptr;
-  BreakpointsView* m_breakpointsView = nullptr;
-  DisassemblyView* m_disasmView = nullptr;
-  QDockWidget* m_watchDock = nullptr;
-  QDockWidget* m_breakpointsDock = nullptr;
-  QDockWidget* m_disasmDock = nullptr;
-  QAction* m_runToCursorAction = nullptr;
-  QAction* m_debugAction = nullptr;   // Start Debugging / Continue (F5)
-  QAction* m_pauseAction = nullptr;
-  QAction* m_stopDebugAction = nullptr;
-  QAction* m_stepIntoAction = nullptr;
-  QAction* m_stepOverAction = nullptr;
-  QAction* m_stepOutAction = nullptr;
-  QAction* m_stepBasicAction = nullptr;
-  QAction* m_toggleBreakpointAction = nullptr;
-  QAction* m_minimapAction = nullptr;
-  class FindInProject* m_findPanel = nullptr;
-  class EditTools* m_editTools = nullptr;
-  QDockWidget* m_findDock = nullptr;
-  void addEditorTab(DocumentEditor* g, const QString& title, const QString& tip);
+  QAction* m_runUltimateAction = nullptr;
+  QAction* m_resetUltimateAction = nullptr;
 };
