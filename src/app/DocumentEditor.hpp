@@ -32,6 +32,7 @@ public:
   virtual bool readOnly() const { return false; }
   bool save(QString* error = nullptr);
   QString filePath() const { return m_path; }
+  void setFilePath(const QString& path) { m_path = path; }   // when loading, or renamed on disk
   bool isDirty() const;
   QUndoStack* undoStack() const { return m_undo; }
 
@@ -91,7 +92,6 @@ protected:
   // Records a change that is already in place (a stroke drawn live): before -> now.
   void pushApplied(const QString& text, std::shared_ptr<Snapshot> before);
   void resetUndo();   // after loading
-  void setFilePath(const QString& path) { m_path = path; }
   void setTopBarLayout(class QVBoxLayout* layout) { m_topBars = layout; }
 
 private:

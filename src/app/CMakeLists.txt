@@ -68,6 +68,7 @@ add_library(c64wizard_app STATIC
   ThemesPage.hpp
   MainWindowUltimate.cpp
   ProjectWindows.cpp
+  ProjectFiles.cpp
   EmptyStateLabel.cpp
   EmptyStateLabel.hpp
   ToolbarIcons.cpp

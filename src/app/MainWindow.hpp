@@ -124,6 +124,15 @@ public:
   // before it opens (accept or reject it there to skip exec)
   std::function<bool(QString& name, c64::MachineType& machine, QString& memory)> askNewProject;
   std::function<void(class QDialog*)> projectSettingsHook;
+  // ---- a file of the project, from the Project panel's right-click menu (ProjectFiles.cpp)
+  // Renames it on disk (same folder, same extension) and in the project, its breakpoints and
+  // open tabs. False with *error set when the name can't be used.
+  bool renameProjectFile(const QString& path, const QString& newName, QString* error = nullptr);
+  // Moves it to the Trash, takes it out of the project and closes its tabs, without asking.
+  bool deleteProjectFile(const QString& path, QString* error = nullptr);
+  void revealInFinder(const QString& path);
+  // tests: called instead of QFile::moveToTrash when set
+  std::function<bool(const QString& path)> moveToTrash;
   // Run: the program in the emulator of the project's machine (VICE x64sc or xvic).
   bool runProgram(const QString& program, const QString& symbols);
   // Builds the main document (or the BASIC listing in front); done(ok, program path, VICE
@@ -227,6 +236,10 @@ private:
   QString openBundledCopy(const QString& source, const QString& target, const QString& name, const QString& title,
                           const QString& kind);
   void refreshTree();
+  void removeFromProject(const QString& path);   // the file stays on disk
+  void askRenameProjectFile(const QString& path);
+  void askDeleteProjectFile(const QString& path);
+  QList<QWidget*> tabsOf(const QString& path) const;   // every editor of the file, or of a file inside it
   // "Create or load project" over the tabs with no project open, "Create or load files" in the
   // Project panel when the project has no files
   void updateEmptyStates();

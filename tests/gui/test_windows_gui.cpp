@@ -8,16 +8,24 @@
 #include "c64core/ProjectFile.hpp"
 
 #include <QAction>
+#include <QApplication>
 #include <QDir>
+#include <QDockWidget>
+#include <QFile>
+#include <QInputDialog>
 #include <QLabel>
 #include <QRegularExpression>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QPointer>
+#include <QPushButton>
 #include <QSettings>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
+#include <QTreeWidget>
 
 #include <memory>
 
@@ -28,6 +36,34 @@ void shot(QWidget* w, const QString& name) {
   if (dir.isEmpty()) return;
   QDir().mkpath(dir);
   w->grab().save(QDir(dir).filePath(name + ".png"));
+}
+
+void write(const QString& path, const QByteArray& data) {
+  QFile f(path);
+  QVERIFY(f.open(QIODevice::WriteOnly) && f.write(data) == data.size());
+}
+
+// Right-clicks a file of the Project panel and picks an item of the menu (none for empty);
+// returns the items, disabled ones in brackets.
+QStringList fileMenu(MainWindow* w, const QString& fileName, const QString& pick = {}) {
+  auto* tree = w->findChild<QDockWidget*>("ProjectExplorer")->findChild<QTreeWidget*>();
+  const auto found = tree->findItems(fileName, Qt::MatchExactly | Qt::MatchRecursive);
+  if (found.isEmpty()) return {"no such file"};
+  QStringList items;
+  QTimer::singleShot(100, [&] {
+    auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+    if (!menu) return;
+    QAction* chosen = nullptr;
+    for (QAction* a : menu->actions()) {
+      if (a->isSeparator()) continue;
+      items << (a->isEnabled() ? a->text() : "[" + a->text() + "]");
+      if (a->text() == pick) chosen = a;
+    }
+    menu->close();
+    if (chosen) chosen->trigger();
+  });
+  emit tree->customContextMenuRequested(tree->visualItemRect(found.first()).center());
+  return items;
 }
 }  // namespace
 
@@ -46,6 +82,10 @@ private slots:
   void closingAWindowLeavesTheOthers();
   void closeTabKeepsTheProject();
   void emptyWindowAndProjectHints();
+  void projectFileMenu();
+  void renameProjectFile();
+  void renameRefusesBadNames();
+  void deleteProjectFile();
 
 private:
   std::unique_ptr<QTemporaryDir> m_tmp;
@@ -243,6 +283,120 @@ void WindowsGuiTests::emptyWindowAndProjectHints() {
   QVERIFY(noFiles->isVisibleTo(empty));
   QVERIFY(noFiles->geometry().top() > 0);
   shot(empty, "no-files");
+}
+
+// The right-click menu of a file in the Project panel
+void WindowsGuiTests::projectFileMenu() {
+  const QString main = QDir(QFileInfo(m_a).path()).filePath("main.asm");
+  QStringList started;
+  m_w->startDetached = [&](const QString& program, const QStringList& args, const QString&) {
+    started = QStringList{program} + args;
+    return true;
+  };
+  QCOMPARE(fileMenu(m_w.get(), "main.asm", "Open in Finder"),
+           (QStringList{"Open", "Open With", "Set as Main Document", "Open in Finder", "Rename…", "Remove from Project",
+                        "Delete…", "New File…", "Add Files…"}));
+  QCOMPARE(started, (QStringList{"/usr/bin/open", "-R", main}));
+  // a file that isn't on disk can only be taken out of the project
+  QVERIFY(QFile::remove(main));
+  const QStringList gone = fileMenu(m_w.get(), "main.asm", "Remove from Project");
+  QVERIFY(gone.contains("[Open in Finder]") && gone.contains("[Rename…]") && gone.contains("[Delete…]"));
+  QVERIFY(c64::loadProjectFile(m_a.toStdString()).project->elements.empty());
+}
+
+// Rename: the file, the project, the main document, the breakpoints and the open tab, whose
+// unsaved text then goes to the new file
+void WindowsGuiTests::renameProjectFile() {
+  const QDir dir(QFileInfo(m_a).path());
+  CodeEditor* ed = m_w->openFile(dir.filePath("main.asm"));
+  QVERIFY(ed);
+  ed->setBreakpoints({{3, true, "A == 1", 0}});
+  ed->insertPlainText("// unsaved\n");
+  QTimer::singleShot(400, [&] {
+    auto* dialog = qobject_cast<QInputDialog*>(QApplication::activeModalWidget());
+    QVERIFY(dialog);
+    QCOMPARE(dialog->textValue(), QString("main.asm"));
+    shot(dialog, "rename");
+    dialog->setTextValue("game");   // the extension is added
+    dialog->accept();
+  });
+  fileMenu(m_w.get(), "main.asm", "Rename…");
+  QVERIFY(!QFile::exists(dir.filePath("main.asm")));
+  QVERIFY(QFile::exists(dir.filePath("game.asm")));
+  QCOMPARE(ed->filePath(), dir.filePath("game.asm"));
+  QVERIFY(ed->isDirty());
+  auto* tabs = qobject_cast<QTabWidget*>(m_w->centralWidget());
+  QVERIFY(tabs->tabText(tabs->indexOf(ed)).startsWith("game.asm"));
+  const auto saved = c64::loadProjectFile(m_a.toStdString()).project;
+  QVERIFY(saved);
+  QCOMPARE(saved->elements.size(), size_t(1));
+  QCOMPARE(saved->elements[0].file, std::string("game.asm"));
+  QCOMPARE(saved->elements[0].name, std::string("game.asm"));
+  QVERIFY(saved->elements[0].open);
+  QCOMPARE(saved->mainDocument, std::string("game.asm"));
+  QCOMPARE(saved->breakpoints.size(), size_t(1));
+  QCOMPARE(saved->breakpoints[0].file, std::string("game.asm"));
+  QCOMPARE(saved->breakpoints[0].condition, std::string("A == 1"));
+  m_w->findChild<QAction*>("actionSave")->trigger();
+  QVERIFY(!QFile::exists(dir.filePath("main.asm")));   // not written under the old name again
+  QFile f(dir.filePath("game.asm"));
+  QVERIFY(f.open(QIODevice::ReadOnly) && f.readAll().contains("// unsaved"));
+  // only the case changes
+  QVERIFY(m_w->renameProjectFile(dir.filePath("game.asm"), "Game.asm"));
+  QCOMPARE(dir.entryList({"*.asm"}, QDir::Files), QStringList{"Game.asm"});
+}
+
+void WindowsGuiTests::renameRefusesBadNames() {
+  const QDir dir(QFileInfo(m_a).path());
+  write(dir.filePath("other.asm"), "other");
+  for (const char* name : {"", "  ", "a/b.asm", "a:b.asm", ".asm", "main.bas", "other.asm", "other"}) {
+    QString error;
+    QVERIFY2(!m_w->renameProjectFile(dir.filePath("main.asm"), name, &error), name);
+    QVERIFY2(!error.isEmpty(), name);
+  }
+  QVERIFY(QFile::exists(dir.filePath("main.asm")));
+  QFile other(dir.filePath("other.asm"));
+  QVERIFY(other.open(QIODevice::ReadOnly));
+  QCOMPARE(other.readAll(), QByteArray("other"));
+}
+
+// Delete: asks, then the file goes to the Trash (here a folder) and out of the project
+void WindowsGuiTests::deleteProjectFile() {
+  const QString main = QDir(QFileInfo(m_a).path()).filePath("main.asm");
+  const QString trashed = m_tmp->filePath("trashed.asm");
+  bool works = false;
+  m_w->moveToTrash = [&](const QString& path) { return works && QFile::rename(path, trashed); };
+  CodeEditor* ed = m_w->openFile(main);
+  QVERIFY(ed);
+  ed->setBreakpoints({{3, true, "", 0}});
+  auto* tabs = qobject_cast<QTabWidget*>(m_w->centralWidget());
+  const auto answer = [this](bool yes) {
+    QTimer::singleShot(400, [yes] {
+      auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+      QVERIFY(box);
+      shot(box, "delete");
+      for (QAbstractButton* b : box->buttons())
+        if ((box->buttonRole(b) == QMessageBox::DestructiveRole) == yes) {
+          b->click();
+          return;
+        }
+    });
+    fileMenu(m_w.get(), "main.asm", "Delete…");
+  };
+  answer(false);   // Cancel
+  QVERIFY(QFile::exists(main));
+  QCOMPARE(tabs->count(), 1);
+  // no Trash: nothing changes
+  QString error;
+  QVERIFY(!m_w->deleteProjectFile(main, &error) && !error.isEmpty());
+  QCOMPARE(tabs->count(), 1);
+  QCOMPARE(c64::loadProjectFile(m_a.toStdString()).project->elements.size(), size_t(1));
+  works = true;
+  answer(true);
+  QVERIFY(!QFile::exists(main) && QFile::exists(trashed));
+  QCOMPARE(tabs->count(), 0);
+  const auto saved = c64::loadProjectFile(m_a.toStdString()).project;
+  QVERIFY(saved && saved->elements.empty() && saved->mainDocument.empty() && saved->breakpoints.empty());
 }
 
 QTEST_MAIN(WindowsGuiTests)

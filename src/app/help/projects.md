@@ -9,8 +9,14 @@ breakpoints and watches. It is plain JSON, so it works well with git.
 The **Project** panel on the left (View > Project) lists the files of the project.
 
 - **Double-click** a file (or select it and press Return) to open it in a tab.
-- **Right-click** a file for **Open**, **Set as Main Document** and **Remove from Project**.
-  Removing only takes the file out of the project; it stays on disk.
+- **Right-click** a file for:
+  - **Open**, **Open With** and **Set as Main Document**.
+  - **Open in Finder**: shows the file in its folder.
+  - **Rename…**: renames the file on disk and in the project. Its tab, unsaved changes and
+    breakpoints are kept. The extension stays the same. Sources that import the file by name
+    are not changed, so update their `#import` lines yourself.
+  - **Remove from Project**: only takes the file out of the project; it stays on disk.
+  - **Delete…**: takes the file out of the project and moves it to the Trash, after asking.
 - **Right-click** the empty space or the project name for **New File…** and **Add Files…**.
 
 The main document is shown in **bold**.

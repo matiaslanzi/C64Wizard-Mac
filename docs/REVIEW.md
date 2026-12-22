@@ -57,7 +57,7 @@ cmake/       helper scripts
 
 | Area | Main classes |
 |---|---|
-| Window, projects, menus | `MainWindow` (the largest file), `ProjectWindows.cpp` (one window per project, the Window menu), `EmptyStateLabel` (the empty-window hints), `ToolbarIcons` (the colored debug icons), `Preferences`/`ToolPaths`, `SetupWizard`, `Branding` |
+| Window, projects, menus | `MainWindow` (the largest file), `ProjectWindows.cpp` (one window per project, the Window menu), `ProjectFiles.cpp` (Open in Finder, Rename and Delete in the Project panel), `EmptyStateLabel` (the empty-window hints), `ToolbarIcons` (the colored debug icons), `Preferences`/`ToolPaths`, `SetupWizard`, `Branding` |
 | Source editing | `CodeEditor` (with the minimap), `FindBar`, `FindInProject`, `TextSearch`, `EditTools` |
 | Debugging (VICE) | `ViceConnection`, `DebugSession` (`DebugSession.cpp`), `DebugDocks`, `DebugViews` |
 | Debugging (Retro Debugger) | `RetroDebuggerLink` (its own WebSocket framing), `DebugSessionRetro.cpp` |
@@ -134,6 +134,9 @@ from `build/bin/C64Wizard.app`.
   come back, including byte, media and graphics tabs. *Auto [gui].*
 - [ ] **Project tree.** Use Add Files…, Remove from Project, Set as Main Document, and Open
   With > Byte Editor. *Auto [gui]; clicked.*
+- [ ] **Files in the project tree.** Right-click a file: Open in Finder selects it in Finder;
+  Rename… keeps its tab, unsaved changes and breakpoints; Delete… asks, then moves it to the
+  Trash and closes its tab. *Auto [windows_gui].*
 - [ ] **Several projects.**
   1. With a project open, use File > Open Project… on another one. Expected: it opens in a new
      window; the first window keeps its project and tabs.

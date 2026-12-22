@@ -40,6 +40,7 @@ MainWindow* MainWindow::newWindow() {
   w->setAttribute(Qt::WA_DeleteOnClose);   // the first window is main()'s; the others own themselves
   // tests answer the dialogs through these; a window opened from theirs must too
   w->startDetached = startDetached;
+  w->moveToTrash = moveToTrash;
   w->askNewProject = askNewProject;
   w->projectSettingsHook = projectSettingsHook;
   w->askSwitchToC64 = askSwitchToC64;

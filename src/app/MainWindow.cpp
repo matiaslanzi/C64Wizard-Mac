@@ -183,19 +183,14 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
       QMenu* with = menu.addMenu(tr("Open With"));
       with->addAction(tr("Byte Editor"), this, [this, path] { openBytes(path); })->setObjectName("actionOpenWithByteEditor");
       menu.addAction(tr("Set as Main Document"), this, &MainWindow::onSetMainDocument);
-      menu.addAction(tr("Remove from Project"), this, [this, path] {
-        const std::string rel = relativeToProject(path).toStdString();
-        auto& els = m_project->elements;
-        for (auto it = els.begin(); it != els.end(); ++it)
-          if (resolve(it->file) == path) {
-            els.erase(it);
-            break;
-          }
-        if (m_project->mainDocument == rel) m_project->mainDocument.clear();
-        m_projectDirty = true;
-        saveProject();
-        refreshTree();
-      });
+      menu.addSeparator();
+      // not for a file that isn't there (shown in gray)
+      const bool exists = QFileInfo::exists(path);
+      menu.addAction(tr("Open in Finder"), this, [this, path] { revealInFinder(path); })->setEnabled(exists);
+      menu.addAction(tr("Rename…"), this, [this, path] { askRenameProjectFile(path); })->setEnabled(exists);
+      menu.addSeparator();
+      menu.addAction(tr("Remove from Project"), this, [this, path] { removeFromProject(path); });
+      menu.addAction(tr("Delete…"), this, [this, path] { askDeleteProjectFile(path); })->setEnabled(exists);
       menu.addSeparator();
     }
     menu.addAction(tr("New File…"), this, &MainWindow::onNewFile);

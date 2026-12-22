@@ -117,6 +117,7 @@ public:
   // (e.g. text set through accessibility), which leaves isModified() false.
   bool isDirty() const { return document()->isModified() || toPlainText() != m_savedText; }
   QString filePath() const { return m_path; }
+  void setFilePath(const QString& path) { m_path = path; }   // the file was renamed on disk
 
   void goToLine(int line, int column = 1);
   void setErrorLines(const QList<int>& lines);   // 1-based
