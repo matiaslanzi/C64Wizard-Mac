@@ -143,7 +143,8 @@ from `build/bin/C64Wizard.app`.
      checked; choosing one brings its window forward.
   5. Build and Run in two windows (a C64 and a VIC-20 project). Expected: each runs in its own
      emulator. Debug both at once. Expected: each window's debugger stops at its breakpoints.
-  6. File > Close Window. Expected: only that window closes.
+  6. File > Close Tab (Cmd+W). Expected: the current tab closes; with no tabs left the project
+     stays open. File > Close Project (Shift+Cmd+W). Expected: only that window closes.
   7. File > New Window. Expected: "Create or load project" in the middle; each link works.
      Open a project with no files. Expected: "Create or load files" in the Project panel.
 

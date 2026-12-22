@@ -361,7 +361,8 @@ Every project opens in a window of its own, so several can be open side by side.
 Project, Open Project, Open Recent, the samples, the tutorials and a dropped `.c64proj` open
 in a new window when the current one already has a project, and in the current window when it
 is empty. A project that is already open brings its window to the front. File > New Window
-and File > Close Window (Cmd+W) open and close windows. The Window menu and Project > Open
+opens an empty window; File > Close Tab (Cmd+W) closes the current tab and File > Close Project
+(Shift+Cmd+W) closes the project with its window. The Window menu and Project > Open
 Projects list the open projects and switch between them. Each window has its own tabs, build,
 emulator and debugger (each debugger session uses a free monitor port, so two can debug at
 once); preferences and the recent list are shared. An empty window shows "Create or load

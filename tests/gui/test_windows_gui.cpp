@@ -44,6 +44,7 @@ private slots:
   void menusListTheOpenProjects();
   void eachWindowHasItsOwnMachine();
   void closingAWindowLeavesTheOthers();
+  void closeTabKeepsTheProject();
   void emptyWindowAndProjectHints();
 
 private:
@@ -167,7 +168,7 @@ void WindowsGuiTests::eachWindowHasItsOwnMachine() {
 void WindowsGuiTests::closingAWindowLeavesTheOthers() {
   QPointer<MainWindow> second = m_w->openProjectWindow(m_b);
   QVERIFY(second);
-  second->findChild<QAction*>("actionCloseWindow")->trigger();
+  second->findChild<QAction*>("actionCloseProject")->trigger();
   QTRY_VERIFY(second.isNull());   // deleted on close
   QCOMPARE(m_w->projectPath(), m_a);
   // File > New Window: an empty window, then a project opens in it rather than in a third one
@@ -177,6 +178,35 @@ void WindowsGuiTests::closingAWindowLeavesTheOthers() {
   QVERIFY(empty->projectPath().isEmpty());
   QCOMPARE(empty->openProjectWindow(m_b), empty);
   QCOMPARE(MainWindow::windows().size(), 2);
+}
+
+// Cmd+W closes the tab in front and leaves the project open; Shift+Cmd+W is Close Project
+void WindowsGuiTests::closeTabKeepsTheProject() {
+  QPointer<MainWindow> second = m_w->openProjectWindow(m_b);
+  QVERIFY(second);
+  auto* tabs = qobject_cast<QTabWidget*>(second->centralWidget());
+  QVERIFY(second->openFile(QDir(QFileInfo(m_b).path()).filePath("main.asm")));
+  CodeEditor* front = second->openFile(QDir(QFileInfo(m_a).path()).filePath("main.asm"));
+  QVERIFY(front);
+  QCOMPARE(tabs->count(), 2);
+  auto* closeTab = second->findChild<QAction*>("actionCloseTab");
+  auto* closeProject = second->findChild<QAction*>("actionCloseProject");
+  QVERIFY(closeTab && closeProject);
+  QCOMPARE(closeTab->shortcut(), QKeySequence(QKeySequence::Close));
+  QCOMPARE(closeProject->shortcut(), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W));
+  closeTab->trigger();
+  QCOMPARE(tabs->count(), 1);
+  QCOMPARE(tabs->indexOf(front), -1);
+  closeTab->trigger();
+  QCOMPARE(tabs->count(), 0);
+  closeTab->trigger();   // no tabs left: the project stays
+  QTest::qWait(50);
+  QVERIFY(second && second->isVisible());
+  QCOMPARE(second->projectPath(), m_b);
+  // an empty window has nothing else to close
+  QPointer<MainWindow> empty = m_w->newWindow();
+  empty->findChild<QAction*>("actionCloseTab")->trigger();
+  QTRY_VERIFY(empty.isNull());
 }
 
 // "Create or load project" over the tabs of a window without a project, "Create or load files"

@@ -14,7 +14,8 @@ standard function keys* is on in System Settings > Keyboard.
 | Cmd+S | Save |
 | Option+Cmd+S | Save All |
 | Shift+Cmd+S | Save Project As… |
-| Cmd+W | Close Window |
+| Cmd+W | Close Tab |
+| Shift+Cmd+W | Close Project |
 | Cmd+, | Preferences |
 | Cmd+Q | Quit |
 

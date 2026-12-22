@@ -426,7 +426,16 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     }
   });
   prefs->setMenuRole(QAction::PreferencesRole);
-  file->addAction(tr("&Close Window"), QKeySequence::Close, this, &QWidget::close)->setObjectName("actionCloseWindow");
+  // Cmd+W closes the tab in front, like its close button, and never the project; only a window with
+  // neither tabs nor a project closes. Closing the project closes its window.
+  file->addAction(tr("&Close Tab"), QKeySequence::Close, this,
+                  [this] {
+                    if (m_tabs->count() > 0) emit m_tabs->tabCloseRequested(m_tabs->currentIndex());
+                    else if (!m_project) close();
+                  })
+      ->setObjectName("actionCloseTab");
+  file->addAction(tr("Close Pro&ject"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this, &QWidget::close)
+      ->setObjectName("actionCloseProject");
   QAction* quit = file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
   quit->setMenuRole(QAction::QuitRole);
 

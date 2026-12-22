@@ -8,7 +8,8 @@ everywhere.
 Each project has a window of its own. Opening or creating another project opens a new window
 and leaves this one as it is. The **Window** menu and **Project > Open Projects** list the open
 projects; choose one to bring its window to the front. **File > New Window** gives an empty
-window, **File > Close Window** (Cmd+W) closes one. See
+window, **File > Close Project** (Shift+Cmd+W) closes the project and its window. Cmd+W closes
+only the current tab. See
 [Projects and files](projects.md), "Several projects at once".
 
 ## The parts of a window

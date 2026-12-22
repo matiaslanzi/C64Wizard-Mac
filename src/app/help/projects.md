@@ -34,8 +34,10 @@ side by side. Opening or creating a project never closes the one you have open:
   window** when this window already has a project. In an empty window they open right there.
 - Opening a project that is already open brings its window to the front instead of opening it
   twice.
-- **File > New Window** opens an empty window; **File > Close Window** (Cmd+W) closes one, asking
-  about unsaved changes first. The other windows stay open.
+- **File > New Window** opens an empty window.
+- **File > Close Tab** (Cmd+W) closes the current tab; the project stays open, even after its last
+  tab. **File > Close Project** (Shift+Cmd+W) closes the project and its window. Both ask about
+  unsaved changes first. The other windows stay open.
 - The **Window** menu and **Project > Open Projects** list every open project. The one you are
   in has a check mark; choose another to bring its window to the front.
 - An empty window says **Create or load project** in the middle: click **Create** for a new
