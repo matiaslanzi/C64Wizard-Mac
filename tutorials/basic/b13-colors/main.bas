@@ -14,9 +14,9 @@
 140 rem the c64 colors, 0 to 15:
 150 rem 0 black 1 white 2 red 3 cyan 4 purple
 160 rem 5 green 6 blue 7 yellow 8 orange
-170 rem 9 brown 10 light red 11 dark grey
-180 rem 12 grey 13 light green 14 light blue
-190 rem 15 light grey
+170 rem 9 brown 10 light red 11 dark gray
+180 rem 12 gray 13 light green 14 light blue
+190 rem 15 light gray
 200 rem
 210 poke 53280,0:poke 53281,0
 220 print "{clr}{wht}the 16 colors"

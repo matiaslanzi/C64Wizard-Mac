@@ -11,7 +11,7 @@
 //    shows your score and the best score.
 //
 //  WHAT YOU WILL LEARN
-//    . how a whole game is organised: set-up, states, one loop per frame
+//    . how a whole game is organized: set-up, states, one loop per frame
 //    . syncing the game to the screen with a raster IRQ
 //    . a score in BCD with SED/CLD, and why IRQs must be off meanwhile
 //    . putting the earlier lessons together: sprites (33-37), joystick
@@ -105,7 +105,7 @@ sidClr: sta SID, x
 ptrs:   sta SPR_PTRS, x
         dex
         bne ptrs
-        lda #7                  // yellow ship, grey meteors
+        lda #7                  // yellow ship, gray meteors
         sta SPR_COL
         ldx #METEORS
 mcol:   lda meteorColors - 1, x

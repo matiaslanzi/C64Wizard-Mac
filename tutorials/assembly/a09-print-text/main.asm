@@ -4,7 +4,7 @@
 //==============================================================================
 //
 //  WHAT YOU WILL SEE
-//    The screen clears to black, a title appears centred on line 2 in yellow,
+//    The screen clears to black, a title appears centered on line 2 in yellow,
 //    and a few more lines of text follow in other colors. Every write to
 //    the screen is done by our own code: no KERNAL routines at all.
 //
@@ -12,7 +12,7 @@
 //    . a fast clear-screen routine of your own
 //    . a print routine that takes the row, column and color
 //    . working out row addresses with a lookup table
-//    . letting the assembler centre the text for you
+//    . letting the assembler center the text for you
 //
 //==============================================================================
 
@@ -48,7 +48,7 @@ start:
         lda #>title
         sta TEXT+1
         ldx #(40 - (titleEnd - title)) / 2
-                                    // centred: the assembler subtracts the
+                                    // centered: the assembler subtracts the
                                     // two labels to get the text's length
                                     // and works out the column. Labels can
                                     // be used before they're defined.
@@ -80,7 +80,7 @@ start:
         sta TEXT+1
         ldx #2
         ldy #10
-        lda #15                 // light grey
+        lda #15                 // light gray
         jsr printAt
 
 wait:   jmp wait
@@ -181,7 +181,7 @@ rowHi:  .fill 25, >(SCREEN + i*40)
 //  [KICK ASSEMBLER] .encoding "screencode_upper" + .text, as in Lesson 6.
 //  PLAIN 6502 VERSION: the screen codes as numbers (.byte 13,25,...).
 //
-//  titleEnd - title (used at the top to centre the title) is plain label
+//  titleEnd - title (used at the top to center the title) is plain label
 //  arithmetic and works in every assembler.
 
 .encoding "screencode_upper"
@@ -200,10 +200,10 @@ line3:  .text "THE CLEAR TAKES 1/4 OF A FRAME"
 //------------------------------------------------------------------------------
 //  TRY THIS
 //------------------------------------------------------------------------------
-//  1. Print your name centred on the bottom row (row 24).
+//  1. Print your name centered on the bottom row (row 24).
 //  2. Clear the screen with screen code 160 (a solid block) in blue, then
 //     print on top of it. What color is the background behind the text?
-//  3. Add a "printCentred" that works out X itself: count the text's length
+//  3. Add a "printCentered" that works out X itself: count the text's length
 //     with a loop first, then (40 - length) / 2. (LSR divides by 2.)
 //
 //  NEXT LESSON: Lesson 10, "Using the KERNAL".

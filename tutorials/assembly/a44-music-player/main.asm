@@ -10,7 +10,7 @@
 //    in its order list. BASIC stays usable.
 //
 //  WHAT YOU WILL LEARN
-//    . how real C64 music players are organised: order lists, patterns
+//    . how real C64 music players are organized: order lists, patterns
 //      and instruments
 //    . per-frame effects: arpeggio, vibrato, pulse width modulation
 //    . running three voices with one piece of code, indexed by X
@@ -24,7 +24,7 @@ BasicUpstart2(start)
 
 
 //------------------------------------------------------------------------------
-//  HOW A MUSIC PLAYER IS ORGANISED
+//  HOW A MUSIC PLAYER IS ORGANIZED
 //------------------------------------------------------------------------------
 //  ORDER LIST, one per voice: which patterns to play, in what order.
 //      order0: 0, 0, 1, 0, $ff ($ff = start the list again)
@@ -412,7 +412,7 @@ pat5:   .byte INS+3
 //  2. Change instrument 1's arpeggio to 0, 12, 24: octaves.
 //  3. Add a "speed" setting: multiply every length by 2 at load time.
 //  4. Write the song in C64Wizard, then try a real tracker such as
-//     GoatTracker: you'll recognise every part.
+//     GoatTracker: you'll recognize every part.
 //
 //  NEXT LESSON: Part 8 begins. Lesson 45, "Fast copying and filling".
 //==============================================================================

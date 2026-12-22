@@ -75,7 +75,7 @@
 750 print
 760 rem ------------------------------------------
 770 rem try this
-780 rem 1. print your name in your favourite
+780 rem 1. print your name in your favorite
 790 rem    color in the middle of the screen.
 800 rem 2. change the border to 6 (blue).
 810 rem 3. what does print "a"+"b" show?

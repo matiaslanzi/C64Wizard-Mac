@@ -64,7 +64,7 @@ start:
         lda #0
         sta $d020               // black border
         lda #11
-        sta $d021               // dark grey background
+        sta $d021               // dark gray background
         lda #32
         ldx #0
 clear:                          // our own clear screen, as in Lesson 9

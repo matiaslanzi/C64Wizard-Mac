@@ -73,7 +73,7 @@ clearScreen:
 
 frame:      .byte 0
 colorIndex: .byte 0
-palette:    .byte 1, 15, 12, 11, 12, 15, 0   // white to grey and back, 0 ends the list
+palette:    .byte 1, 15, 12, 11, 12, 15, 0   // white to gray and back, 0 ends the list
 
         .encoding "screencode_upper"
 message:

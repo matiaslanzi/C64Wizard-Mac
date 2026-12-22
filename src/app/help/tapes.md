@@ -21,7 +21,7 @@ LOAD reads the first copy and uses the second to mend errors.
 - **Right:** the tape's version, length in minutes and seconds, and whether every checksum is
   right. Below that:
   - a **timeline** of the whole tape, every block in proportion to how long it plays:
-    yellow headers, blue data, grey pauses, orange **unknown** blocks (pulses the KERNAL can't
+    yellow headers, blue data, gray pauses, orange **unknown** blocks (pulses the KERNAL can't
     read, usually a **turbo loader**), red blocks with **checksum errors**. Hover a block to
     see what it is; click it to select it in the list.
   - a **histogram of the pulse lengths**. A standard tape has three bars, under **S**, **M**

@@ -5,7 +5,7 @@
 //
 //  WHAT YOU WILL SEE
 //    A row of eight gold coins spinning, each one a little behind its
-//    neighbour, so a wave of spinning runs along the row. The row slowly
+//    neighbor, so a wave of spinning runs along the row. The row slowly
 //    bobs up and down.
 //
 //  WHAT YOU WILL LEARN

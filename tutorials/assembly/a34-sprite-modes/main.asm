@@ -77,7 +77,7 @@ setup:  lda pointers, x         // tables: one entry per sprite
 
         lda #1                  // the shared colors: white shine ...
         sta SPR_MC0
-        lda #11                 // ... and a dark grey rim
+        lda #11                 // ... and a dark gray rim
         sta SPR_MC1
 
         lda #%00010010          // sprites 1 and 4 are multicolor (balls)

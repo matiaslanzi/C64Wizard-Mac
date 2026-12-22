@@ -12,7 +12,7 @@ jumps to it. It shows building to a TAP image and the tape view of the **media m
    with the tape, autostart loads and runs the loader, it prints *LOADING PART2 FROM TAPE…*,
    and PART2 turns the border yellow and says it is running.
 3. Double-click **tapedemo.tap** in the project tree. The tape opens in the media manager: the
-   files on the left, and on the right a timeline of the tape (yellow headers, blue data, grey
+   files on the left, and on the right a timeline of the tape (yellow headers, blue data, gray
    pauses; orange for blocks the KERNAL can't read, such as turbo loaders; red for checksum
    errors), a histogram of the pulse lengths with the short, medium and long pulses marked, and
    every block with its time and checksum. Select a file to light up its blocks.

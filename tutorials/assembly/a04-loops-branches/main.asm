@@ -133,7 +133,7 @@ delayInner:
 //------------------------------------------------------------------------------
 //  TRY THIS
 //------------------------------------------------------------------------------
-//  1. Make the star line only 20 stars long, centred on the screen.
+//  1. Make the star line only 20 stars long, centered on the screen.
 //  2. Change the delay so the colors cycle twice as fast.
 //  3. Change "bcc cycle" to "bne cycle". Does it still work? Why?
 //  4. Fill the whole screen with stars: 1000 cells is more than X can count,

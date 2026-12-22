@@ -139,7 +139,7 @@ mul3:   .byte 0
 //------------------------------------------------------------------------------
 //  The tables do all the arithmetic in advance:
 //    rowLo/rowHi[y] = BITMAP + (y/8)*320 + (y AND 7) + 32
-//    (+32 bytes = 4 cells: our 256 pixel wide drawing is centred)
+//    (+32 bytes = 4 cells: our 256 pixel wide drawing is centered)
 //    column[x]      = (x/8)*8 = x AND %11111000
 //    mask[x]        = %10000000 >> (x AND 7)
 

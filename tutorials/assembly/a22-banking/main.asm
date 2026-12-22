@@ -217,7 +217,7 @@ irq:
         rti
 
 toggle:      .byte 0
-splitColor: .byte 11, 0        // dark grey below line 150, black above
+splitColor: .byte 11, 0        // dark gray below line 150, black above
 splitLine:   .byte 0, 150       // the line of the NEXT interrupt
 
 

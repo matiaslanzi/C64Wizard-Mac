@@ -6,7 +6,7 @@
 //  WHAT YOU WILL SEE
 //    A woven pattern of two rainbows crossing each other, in hires bitmap
 //    mode, with smooth color changes on every single pixel line. Normal
-//    hires mode can only change colors every 8 lines. The 3 grey columns
+//    hires mode can only change colors every 8 lines. The 3 gray columns
 //    on the left are part of the trick (the "FLI bug").
 //    RUN/STOP goes back to BASIC.
 //
@@ -48,7 +48,7 @@ BasicUpstart2(start)
 //    raster (Lesson 25). Nothing else runs during the picture.
 //  . Memory: 8 screens (8 KB) + the bitmap (8 KB) = a whole VIC bank.
 //  . The FLI bug: on a forced badline the VIC-II can't read the first 3
-//    screen bytes in time and shows grey ($ff) there. Most FLI pictures
+//    screen bytes in time and shows gray ($ff) there. Most FLI pictures
 //    simply leave those 3 columns empty.
 //
 //  MEMORY, VIC bank 1 ($4000-$7fff, Lesson 29):

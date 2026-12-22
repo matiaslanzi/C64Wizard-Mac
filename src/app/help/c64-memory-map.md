@@ -79,11 +79,11 @@ instead of RAM.
 | 0 | black | 8 | orange |
 | 1 | white | 9 | brown |
 | 2 | red | 10 | light red |
-| 3 | cyan | 11 | dark grey |
-| 4 | purple | 12 | grey |
+| 3 | cyan | 11 | dark gray |
+| 4 | purple | 12 | gray |
 | 5 | green | 13 | light green |
 | 6 | blue | 14 | light blue |
-| 7 | yellow | 15 | light grey |
+| 7 | yellow | 15 | light gray |
 
 ## Useful KERNAL routines
 

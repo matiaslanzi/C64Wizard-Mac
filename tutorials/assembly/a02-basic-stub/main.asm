@@ -4,7 +4,7 @@
 //==============================================================================
 //
 //  WHAT YOU WILL SEE
-//    The border turns black and the background dark grey, and then the C64
+//    The border turns black and the background dark gray, and then the C64
 //    says READY. again. Type LIST and press Return: you'll see the line
 //    "10 SYS 2061" that this file builds by hand.
 //
@@ -95,7 +95,7 @@ start:
         sta $d020       // STA: store A at $d020, the border color. 0 = black
                         //   https://commodorenavigator.com/memory-map.html#/addr/D020
         lda #11
-        sta $d021       // background color: 11 = dark grey
+        sta $d021       // background color: 11 = dark gray
                         //   https://commodorenavigator.com/memory-map.html#/addr/D021
 
         rts             // RTS = return from subroutine. SYS called us like a

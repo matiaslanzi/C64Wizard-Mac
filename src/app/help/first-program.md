@@ -33,7 +33,7 @@ Close VICE when you are done, or leave it open: the next Cmd+R starts a fresh on
 
 ## 4. Debug it
 
-Click in the grey margin left of the `inc $d020` line number to set a breakpoint (a red dot),
+Click in the gray margin left of the `inc $d020` line number to set a breakpoint (a red dot),
 then press **F5**. VICE starts and stops on that line, and the Registers and Memory panels show
 the state of the CPU. Press **F10** to step one instruction at a time and watch the border
 color change; **Shift+F5** ends the session. See [The debugger](debugger.md) for the rest.

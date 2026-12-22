@@ -84,7 +84,7 @@ BasicUpstart2(start)
 start:
         inc $d020       // INC = increment: add 1 to the value at $d020.
                         // The border changes to the next color.
-                        // After 15 (light grey) comes 0 (black) again,
+                        // After 15 (light gray) comes 0 (black) again,
                         // because the VIC-II only looks at the low 4 bits.
 
         jmp start       // JMP = jump: continue at the label "start".

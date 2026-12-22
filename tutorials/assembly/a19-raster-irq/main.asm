@@ -124,7 +124,7 @@ irqBottom:
         lda #1
         sta VIC_IRQ
         lda #11
-        sta BORDER              // dark grey border
+        sta BORDER              // dark gray border
         lda #0
         sta BGCOL               // black background
         lda #LINE_TOP
