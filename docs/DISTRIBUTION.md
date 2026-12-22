@@ -14,7 +14,7 @@ notarization, DMG). It is not legal advice.
 - **No Commodore ROMs.** Neither the repository nor the app contains a ROM. Every machine's
   character ROM (the C64's included) is read at run time from the VICE the user has
   installed (`share/vice/C64/chargen-901225-01.bin` and the other machines' folders). A C64
-  character ROM file can also be chosen in Preferences > Tools. Without either, new charsets
+  character ROM file can also be chosen in Preferences > General. Without either, new charsets
   start empty, the C64 font isn't offered, and Load ROM Charset says what is missing.
 
 ## Why no ROMs

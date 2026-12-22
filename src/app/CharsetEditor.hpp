@@ -35,7 +35,7 @@ public:
   static bool modeEditable(c64::TextCharMode mode);
 
   // The C64 character ROM (4096 bytes: upper case/graphics, then lower case). No ROM ships with
-  // C64Wizard: it is C64W_CHARGEN, else the file set in Preferences > Tools, else the installed
+  // C64Wizard: it is C64W_CHARGEN, else the file set in Preferences > General, else the installed
   // VICE's. Empty if none is found.
   static QString characterRomPath();
   static c64::Bytes characterRom();

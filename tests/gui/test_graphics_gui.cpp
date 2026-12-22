@@ -880,7 +880,7 @@ void GraphicsGuiTests::characterRomComesFromVice() {
   rom.close();
   QCOMPARE(QFileInfo(CharsetEditor::characterRomPath()).fileName(), QString("chargen-901225-01.bin"));
   QCOMPARE(CharsetEditor::characterRom(), c64::Bytes(4096, 0x55));
-  // ... unless Preferences > Tools names another file (of the right size)
+  // ... unless Preferences > General names another file (of the right size)
   QFile mine(m_tmp->filePath("my-chargen.bin"));
   QVERIFY(mine.open(QIODevice::WriteOnly));
   mine.write(QByteArray(4096, 0x0f));

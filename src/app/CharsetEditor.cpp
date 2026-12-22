@@ -343,7 +343,7 @@ void CharsetEditor::setCharMulticolor(bool on) {
 // ---------------------------------------------------------------------- ROM charset
 
 // C64Wizard ships no ROMs (they are Commodore's copyright): the character ROM comes from the
-// C64W_CHARGEN environment variable, the file set in Preferences > Tools, or the installed VICE.
+// C64W_CHARGEN environment variable, the file set in Preferences > General, or the installed VICE.
 QString CharsetEditor::characterRomPath() {
   if (const QString env = qEnvironmentVariable("C64W_CHARGEN"); !env.isEmpty()) return QFileInfo::exists(env) ? env : QString();
   if (const QString set = ToolPaths::load().characterRom; !set.isEmpty() && QFileInfo(set).size() == 4096) return set;
@@ -367,7 +367,7 @@ c64::Bytes CharsetEditor::characterRom() {
 
 QString CharsetEditor::characterRomName() {
   const QString path = characterRomPath();
-  if (path.isEmpty()) return tr("no C64 character ROM: install VICE, or choose the ROM file in Preferences > Tools");
+  if (path.isEmpty()) return tr("no C64 character ROM: install VICE, or choose the ROM file in Preferences > General");
   return path;
 }
 
