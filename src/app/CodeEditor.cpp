@@ -6,6 +6,7 @@
 
 #include "EditTools.hpp"
 #include "FindBar.hpp"
+#include "Keybindings.hpp"
 #include "ThemeManager.hpp"
 #include <QCoreApplication>
 #include <QWheelEvent>
@@ -372,7 +373,7 @@ public:
   explicit LineNumberArea(CodeEditor* editor) : QWidget(editor), m_editor(editor) {
     setMouseTracking(true);
     setCursor(Qt::PointingHandCursor);
-    setToolTip(QObject::tr("Click to toggle breakpoint (F9)"));
+    setToolTip(QObject::tr("Click to toggle breakpoint"));
     setObjectName("BreakpointGutter");
   }
   QSize sizeHint() const override { return {m_editor->lineNumberAreaWidth(), 0}; }
@@ -973,7 +974,7 @@ void CodeEditor::contextMenuEvent(QContextMenuEvent* event) {
   const int line = cursorForPosition(event->pos()).block().blockNumber() + 1;
   menu->addSeparator();
   QAction* toggle = menu->addAction(tr("Toggle Breakpoint"), this, [this, line] { toggleBreakpoint(line); });
-  toggle->setShortcut(QKeySequence(Qt::Key_F9));
+  toggle->setShortcuts(keybindings::keys("actionToggleBreakpoint"));
   toggle->setObjectName("ToggleBreakpointContext");
   if (breakpointLines().contains(line)) {
     Breakpoint b;

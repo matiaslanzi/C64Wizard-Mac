@@ -115,7 +115,8 @@ void MainWindow::addWindowMenu(QAction* before) {
 
   auto* windowMenu = new QMenu(tr("&Window"), this);
   windowMenu->setObjectName("menuWindow");
-  windowMenu->addAction(tr("Minimize"), QKeySequence(Qt::CTRL | Qt::Key_M), this, &QWidget::showMinimized);
+  windowMenu->addAction(tr("Minimize"), QKeySequence(Qt::CTRL | Qt::Key_M), this, &QWidget::showMinimized)
+      ->setObjectName("actionMinimize");
   windowMenu->addSeparator();
   const int fixed = static_cast<int>(windowMenu->actions().size());   // Minimize and the separator stay
   connect(windowMenu, &QMenu::aboutToShow, this, [fill, windowMenu, fixed] {

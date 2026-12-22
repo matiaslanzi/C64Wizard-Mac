@@ -77,7 +77,7 @@ void MainWindow::setupUltimate(QMenu* buildMenu, QToolBar* buildToolbar) {
   m_ultimate = new ultimate::Client(this);
   buildMenu->addSeparator();
   m_runUltimateAction =
-      buildMenu->addAction(ultimateIcon(), tr("Build && Run on &Ultimate"), QKeySequence(Qt::CTRL | Qt::META | Qt::Key_R), this,
+      buildMenu->addAction(ultimateIcon(), tr("Build && Run on &Ultimate"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R), this,
                            &MainWindow::buildAndRunOnUltimate);
   m_runUltimateAction->setObjectName("actionBuildAndRunOnUltimate");
   m_resetUltimateAction = buildMenu->addAction(tr("Reset Ultimate"), this, &MainWindow::resetUltimate);
@@ -133,6 +133,7 @@ void MainWindow::setupUltimate(QMenu* buildMenu, QToolBar* buildToolbar) {
   m_hwTestsDock->setWidget(m_hwTests);
   addDockWidget(Qt::BottomDockWidgetArea, m_hwTestsDock);
   m_hwTestsDock->hide();
+  for (QDockWidget* d : {m_ultimateDock, m_hwTestsDock}) d->toggleViewAction()->setObjectName("actionShow" + d->objectName());
   for (QAction* a : menuBar()->actions())
     if (a->menu() && a->text().remove('&') == tr("View")) {
       a->menu()->addAction(m_ultimateDock->toggleViewAction());
@@ -199,8 +200,8 @@ void MainWindow::updateUltimateActions() {
   const bool building = m_buildAction && !m_buildAction->isEnabled();
   m_runUltimateAction->setEnabled(machineOk && !building);
   const QString key = m_runUltimateAction->shortcut().toString(QKeySequence::NativeText);
-  m_runUltimateAction->setToolTip(machineOk ? tr("Build, then run on the Ultimate (%1)").arg(key)
-                                            : tr("Build & Run on Ultimate is off: %1").arg(why));
+  const QString tip = key.isEmpty() ? tr("Build, then run on the Ultimate") : tr("Build, then run on the Ultimate (%1)").arg(key);
+  m_runUltimateAction->setToolTip(machineOk ? tip : tr("Build & Run on Ultimate is off: %1").arg(why));
   m_runUltimateAction->setStatusTip(m_runUltimateAction->toolTip());
   if (m_hwTests && m_hwTestsFolder != m_baseDir) {   // another project: its test files
     m_hwTestsFolder = m_baseDir;

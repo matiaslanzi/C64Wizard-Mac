@@ -51,7 +51,7 @@ everything you can do once it is connected.
 
 ## Step 4: run a program
 
-Open a C64 project and choose **Build › Build & Run on Ultimate** (Ctrl+Cmd+R, or the
+Open a C64 project and choose **Build › Build & Run on Ultimate** (Shift+Cmd+R, or the
 toolbar button). C64Wizard builds it, sends it, and the program starts on the C64. The Output
 panel shows the size, the load address and how long it took. **Build › Reset Ultimate**
 resets the C64.

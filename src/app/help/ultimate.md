@@ -23,7 +23,7 @@ The other settings:
 
 ## Build & Run on Ultimate
 
-**Build › Build & Run on Ultimate** (Ctrl+Cmd+R, or the toolbar button) builds the project and
+**Build › Build & Run on Ultimate** (Shift+Cmd+R, or the toolbar button) builds the project and
 then:
 
 - a **PRG** is sent and started (`run_prg`);

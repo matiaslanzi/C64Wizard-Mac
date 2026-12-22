@@ -1,6 +1,7 @@
 // The Edit menu's source tools (see EditTools.hpp).
 
 #include "EditTools.hpp"
+#include "Keybindings.hpp"
 #include "ThemeManager.hpp"
 
 #include "CodeEditor.hpp"
@@ -196,7 +197,7 @@ EditTools::EditTools(QWidget* window, std::function<CodeEditor*()> current)
   using c64::kickass::NumberBase;
   // BASIC
   renumber = make(tr("Renumber Lines…"), "actionRenumber", m_basic, [this] { doRenumber(); },
-                  {QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R)});
+                  {QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_R)});
   insertNumbers = make(tr("Insert Line Numbers…"), "actionInsertLineNumbers", m_basic, [this] { doInsertNumbers(); });
   crunch = make(tr("Remove Spaces (Crunch)"), "actionCrunch", m_basic, [this] {
     applyText([](const std::string& t) { return c64::basic::crunch(t); }, tr("Removed the spaces outside strings"));
@@ -215,6 +216,7 @@ EditTools::EditTools(QWidget* window, std::function<CodeEditor*()> current)
   // shared: REM in BASIC, // elsewhere
   toggleComment = make(tr("Toggle Comment"), "actionToggleComment", m_all, [this] { doToggleComment(); },
                        {QKeySequence(Qt::CTRL | Qt::Key_Slash)});
+  toggleComment->setProperty(keybindings::kTitleProperty, tr("Toggle Comment"));   // its text follows the editor
   duplicate =
       make(tr("Duplicate Line"), "actionDuplicateLine", m_all, [this] { doDuplicate(); }, {QKeySequence(Qt::CTRL | Qt::Key_D)});
   // assembler

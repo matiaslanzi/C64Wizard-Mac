@@ -207,6 +207,7 @@ public:
   QAction* runOnUltimateAction() const { return m_runUltimateAction; }
   QAction* resetUltimateAction() const { return m_resetUltimateAction; }
   void updateUltimateActions();
+  void updateShortcutTips();   // the tool tips that show a shortcut (Keybindings.hpp)
   // Live on Ultimate: the bar above a sprite, charset or bitmap editor (C64 projects, shown when
   // an Ultimate is set up)
   void addLiveBar(DocumentEditor* editor);

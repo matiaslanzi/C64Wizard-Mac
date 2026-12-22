@@ -1,6 +1,7 @@
 #pragma once
 // Tool locations (Java, Kick Assembler, VICE, Retro Debugger, the C64 character ROM) stored in
-// QSettings, and the Preferences dialog with its Tools, Machines, Appearance and Ultimate pages.
+// QSettings, and the Preferences dialog with its Tools, Machines, Appearance, Keybindings and Ultimate
+// pages.
 
 #include <QDialog>
 #include <functional>
@@ -14,6 +15,7 @@ class QLineEdit;
 class QSpinBox;
 class QTabWidget;
 class ThemesPage;
+class KeybindingsPage;
 namespace samplelibrary {
 class OptionsWidget;
 }
@@ -79,6 +81,8 @@ public:
   ThemesPage* themesPage() const { return m_themes; }
   void showAppearance();
   void showUltimate();
+  void showKeybindings();
+  KeybindingsPage* keybindingsPage() const { return m_keybindings; }
   class UltimatePage* ultimatePage() const { return m_ultimate; }
   // Asks before Reset Templates puts the default templates back over the user's edits (tests
   // replace it).
@@ -108,6 +112,7 @@ private:
   QCheckBox* m_fmtOnSave = nullptr;
   QTabWidget* m_tabs = nullptr;
   ThemesPage* m_themes = nullptr;
+  KeybindingsPage* m_keybindings = nullptr;
   class UltimatePage* m_ultimate = nullptr;
 };
 

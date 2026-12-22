@@ -7,6 +7,8 @@ add_library(c64wizard_app STATIC
   MainWindow.hpp
   CodeEditor.cpp
   CodeEditor.hpp
+  Keybindings.cpp
+  Keybindings.hpp
   Preferences.cpp
   Preferences.hpp
   TemplateFolder.cpp

@@ -59,6 +59,7 @@ cmake/       helper scripts
 |---|---|
 | Window, projects, menus | `MainWindow` (the largest file), `ProjectWindows.cpp` (one window per project, the Window menu), `ProjectFiles.cpp` (Open in Finder, Rename and Delete in the Project panel), `EmptyStateLabel` (the empty-window hints), `ToolbarIcons` (the colored debug icons), `Preferences`/`ToolPaths`, `SetupWizard`, `Branding` |
 | Source editing | `CodeEditor` (with the minimap), `FindBar`, `FindInProject`, `TextSearch`, `EditTools` |
+| Keyboard shortcuts | `Keybindings` (the menu commands' defaults, the user's changes, `KeybindingsPage` in `Preferences`) |
 | Debugging (VICE) | `ViceConnection`, `DebugSession` (`DebugSession.cpp`), `DebugDocks`, `DebugViews` |
 | Debugging (Retro Debugger) | `RetroDebuggerLink` (its own WebSocket framing), `DebugSessionRetro.cpp` |
 | Graphics | `DocumentEditor` → `GraphicsEditor` → `SpriteEditor` (+ `SpriteLayers.cpp`), `CharsetEditor`; `CellEditor` → `CharScreenEditor`, `MapEditor`; `BitmapEditor`; `GraphicsWidgets` (canvases, drawing) |
@@ -70,14 +71,14 @@ cmake/       helper scripts
 
 ### Tests
 
-`ctest` runs 231 tests. GoogleTest registers each core test separately, and each QtTest GUI
+`ctest` runs 245 tests. GoogleTest registers each core test separately, and each QtTest GUI
 suite counts as one test.
 
 - Core (`c64core_tests`, `debugsession_tests`): PixelOps, Bitmap, ViceMonitor, Machine,
   ScreenOps, DebugInfo, Theme, Project, Disk/D64, DebugTools, Tape, BASIC tools, Retro
   Debugger, KickAss, Rel, Gcr, Gif, Disassembler and others.
 - GUI (`tests/gui`): gui, setup, find, edittools, minimap, debug, graphics, screen, bitmap,
-  media, tape, g64_rel, hexedit, byteops, search, machines, theme, help, tutorials, windows, templates, ultimate,
+  media, tape, g64_rel, hexedit, byteops, search, machines, theme, help, tutorials, windows, templates, keybindings, ultimate,
   ultimate_gui (against a fake Ultimate HTTP server; its hardware tests also run in VICE).
 
 ```bash
@@ -125,6 +126,9 @@ from `build/bin/C64Wizard.app`.
   to get them, and nothing is downloaded. *Auto [setup_gui]; clicked.*
 - [ ] **Preferences.** Change a tool path, then click Re-check. Expected: the path is kept
   after a restart. *Auto [setup_gui].*
+- [ ] **Keybindings.** In Preferences > Keybindings, give a command another shortcut, one that
+  another command has, and click OK. Expected: the new keys work in every window, the menus show
+  them, the other command has none, and it is the same after a restart. *Auto [keybindings_gui].*
 
 ### Projects
 
@@ -269,7 +273,7 @@ server in `tests/gui/FakeUltimate.hpp`) that answers the documented requests.
   `ultimate.local` if the Ultimate answers there. *Auto [ultimate_gui]; never on a real device.*
 - [ ] **Password in the Keychain.** Type one and press OK; Keychain Access shows "C64Wizard
   Ultimate". *Never clicked (the tests use the QSettings store).*
-- [ ] **Build & Run on Ultimate.** Ctrl+Cmd+R on HelloTest (PRG), DiskDemo (D64) and a CRT.
+- [ ] **Build & Run on Ultimate.** Shift+Cmd+R on HelloTest (PRG), DiskDemo (D64) and a CRT.
   Expected: the program runs on the C64; Output shows the size, time and result. TapeDemo:
   "can't play tapes". A VIC-20 project: the action is off, with the reason in its tooltip.
   *Auto [ultimate, ultimate_gui]; never on a real device.* **Check first**: that `run_prg`,

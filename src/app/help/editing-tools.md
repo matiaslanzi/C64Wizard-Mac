@@ -13,7 +13,7 @@ cursor's line when nothing is selected.
 
 | Tool | Shortcut | What it does |
 |---|---|---|
-| Renumber Lines… | Shift+Cmd+R | New line numbers, and every reference follows |
+| Renumber Lines… | Option+Cmd+R | New line numbers, and every reference follows |
 | Insert Line Numbers… | | Numbers a listing that has none |
 | Toggle REM Comment | Cmd+/ | Puts `rem` after the line number, or takes it away |
 | Remove Spaces (Crunch) | | Takes out the spaces outside strings, to save memory |

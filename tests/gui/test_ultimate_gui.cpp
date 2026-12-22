@@ -175,7 +175,7 @@ private slots:
     QVERIFY(!proj.isEmpty());
     QAction* run = m_w->runOnUltimateAction();
     QVERIFY(run);
-    QCOMPARE(run->shortcut(), QKeySequence(Qt::CTRL | Qt::META | Qt::Key_R));
+    QCOMPARE(run->shortcut(), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R));
     QVERIFY(run->isEnabled());
     m_w->setProjectMachine(c64::MachineType::VIC20, "");
     QVERIFY(!run->isEnabled());

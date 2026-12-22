@@ -87,7 +87,7 @@ is one undo step, on the selected lines or the whole file):
 
 | BASIC | |
 |---|---|
-| Shift+Cmd+R | Renumber Lines… (start, step, optional range; GOTO, GO TO, GOSUB, THEN, ON…GOTO/GOSUB, RUN, LIST, RESTORE follow; strings, REM and DATA untouched; missing targets listed in Problems) |
+| Option+Cmd+R | Renumber Lines… (start, step, optional range; GOTO, GO TO, GOSUB, THEN, ON…GOTO/GOSUB, RUN, LIST, RESTORE follow; strings, REM and DATA untouched; missing targets listed in Problems) |
 | Cmd+/ | Toggle REM comment |
 | Cmd+L | Go to a BASIC line number |
 | | Insert Line Numbers…, Remove Spaces (crunch), Add Spaces Around Keywords, Lowercase (for listings typed in capitals) |
@@ -104,6 +104,13 @@ The tools live in the core library with unit tests: petcat tokenizes every sampl
 listing the same after renumbering, crunching and spacing; renumbered programs give the same
 results in VICE; Kick Assembler builds the same bytes from every sample, tutorial and Kick
 Assembler example after re-indenting.
+
+## Keyboard shortcuts
+
+Preferences > Keybindings lists every menu command with its shortcut, by menu, with a search
+field. Any of them can get another shortcut, or none; a shortcut taken from another command says
+so, and Use Default / Reset All put the defaults back. Changes apply in every open window. Undo,
+Redo, Cut, Copy, Paste, Preferences and Quit keep macOS's shortcuts.
 
 ## Appearance and color schemes
 
@@ -303,7 +310,7 @@ Preferences > Ultimate) and Help > Running on a real C64.
   port 80 by default), the network password (kept in the macOS Keychain), Test Connection
   (shows the device and its firmware), Find (tries `ultimate.local` and the usual names, no
   scan), what disk builds do, the timeout, a rate limit for writes and the watch refresh.
-- Build > Build & Run on Ultimate (Ctrl+Cmd+R, and a toolbar button): a PRG is run, a disk is
+- Build > Build & Run on Ultimate (Shift+Cmd+R, and a toolbar button): a PRG is run, a disk is
   mounted (unlinked) and its first program run, a CRT is started. Output shows the size, the
   time and the result. Tapes can't be played through the API. Only C64 projects; the action is
   off with a tooltip for other machines. Build > Reset Ultimate.

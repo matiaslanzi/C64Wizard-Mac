@@ -2,6 +2,7 @@
 // The Ultimate's parts are in MainWindowUltimate.cpp.
 
 #include "MainWindow.hpp"
+#include "Keybindings.hpp"
 #include "RetroDebuggerLink.hpp"
 #include "ThemeManager.hpp"
 #include "HelpWindow.hpp"
@@ -381,14 +382,15 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   QMenu* file = menuBar()->addMenu(tr("&File"));
   file->addAction(tr("&New Project…"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), this, &MainWindow::onNewProject)
       ->setObjectName("actionNewProject");
-  file->addAction(tr("New &File…"), QKeySequence::New, this, &MainWindow::onNewFile);
+  file->addAction(tr("New &File…"), QKeySequence::New, this, &MainWindow::onNewFile)->setObjectName("actionNewFile");
   file->addSeparator();
   file->addAction(tr("New &Window"), this, [this] { newWindow(); })->setObjectName("actionNewWindow");
-  file->addAction(tr("&Open Project…"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_O), this, &MainWindow::onOpen);
+  file->addAction(tr("&Open Project…"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_O), this, &MainWindow::onOpen)
+      ->setObjectName("actionOpenProject");
   m_recentMenu = file->addMenu(tr("Open &Recent"));
   m_recentMenu->setObjectName("menuOpenRecent");
   connect(m_recentMenu, &QMenu::aboutToShow, this, &MainWindow::fillRecentMenu);
-  file->addAction(tr("Open F&ile…"), QKeySequence::Open, this, &MainWindow::onOpenFile);
+  file->addAction(tr("Open F&ile…"), QKeySequence::Open, this, &MainWindow::onOpenFile)->setObjectName("actionOpenFile");
   file->addAction(tr("Open File in &Byte Editor…"), this,
                   [this] {
                     const QString f = QFileDialog::getOpenFileName(this, tr("Open in Byte Editor"),
@@ -405,13 +407,17 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
                     if (m_project && (m_projectDirty || m_projectPath.isEmpty())) saveProject();
                   })
       ->setObjectName("actionSave");
-  file->addAction(tr("Save A&ll"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_S), this, [this] {
-    saveAll();
-    if (m_project) saveProject();
-  });
+  file->addAction(tr("Save A&ll"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_S), this,
+                  [this] {
+                    saveAll();
+                    if (m_project) saveProject();
+                  })
+      ->setObjectName("actionSaveAll");
   file->addSeparator();
-  file->addAction(tr("Save Project &As…"), QKeySequence::SaveAs, this, &MainWindow::onSaveProjectAs);
-  file->addAction(tr("&Export as C64 Studio Project…"), this, &MainWindow::onExportForeignProject);
+  file->addAction(tr("Save Project &As…"), QKeySequence::SaveAs, this, &MainWindow::onSaveProjectAs)
+      ->setObjectName("actionSaveProjectAs");
+  file->addAction(tr("&Export as C64 Studio Project…"), this, &MainWindow::onExportForeignProject)
+      ->setObjectName("actionExportForeignProject");
   file->addSeparator();
   QAction* prefs = file->addAction(tr("Preferences…"), QKeySequence::Preferences, this, [this] {
     PreferencesDialog dlg(this);
@@ -421,6 +427,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     }
   });
   prefs->setMenuRole(QAction::PreferencesRole);
+  prefs->setObjectName("actionPreferences");
   // Cmd+W closes the tab in front, like its close button, and never the project; only a window with
   // neither tabs nor a project closes. Closing the project closes its window.
   file->addAction(tr("&Close Tab"), QKeySequence::Close, this,
@@ -433,6 +440,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
       ->setObjectName("actionCloseProject");
   QAction* quit = file->addAction(tr("&Quit"), QKeySequence::Quit, this, &QWidget::close);
   quit->setMenuRole(QAction::QuitRole);
+  quit->setObjectName("actionQuit");
 
   // Edit: undo/redo and copy/paste go to the current editor (text or graphics)
   QMenu* edit = menuBar()->addMenu(tr("&Edit"));
@@ -537,8 +545,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   });
 
   QMenu* projectMenu = menuBar()->addMenu(tr("&Project"));
-  projectMenu->addAction(tr("&Add Files to Project…"), this, &MainWindow::onAddFiles);
-  projectMenu->addAction(tr("Set Current File as &Main Document"), this, &MainWindow::onSetMainDocument);
+  projectMenu->addAction(tr("&Add Files to Project…"), this, &MainWindow::onAddFiles)->setObjectName("actionAddFilesToProject");
+  projectMenu->addAction(tr("Set Current File as &Main Document"), this, &MainWindow::onSetMainDocument)
+      ->setObjectName("actionSetMainDocument");
   projectMenu->addSeparator();
   auto* settingsAction = projectMenu->addAction(tr("Project &Settings…"), this, &MainWindow::showProjectSettings);
   settingsAction->setObjectName("actionProjectSettings");
@@ -571,7 +580,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
                                          [this] { m_debug->stepOut(); });
   m_stepBasicAction = debugMenu->addAction(tr("Step &BASIC Line"), this, [this] { m_debug->stepBasicLine(); });
   m_stepBasicAction->setObjectName("actionStepBasicLine");
-  m_stepBasicAction->setToolTip(tr("Run until BASIC starts its next line (F10 and F11 do this in a BASIC program)"));
+  m_stepBasicAction->setToolTip(tr("Run until BASIC starts its next line (Step Over and Step Into do this in a BASIC program)"));
   m_stepBasicAction->setEnabled(false);
   // Cmd+F10 (Qt's Ctrl is the Command key on macOS)
   m_runToCursorAction =
@@ -587,10 +596,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   m_stepOutAction->setObjectName("actionStepOut");
   m_toggleBreakpointAction->setObjectName("actionToggleBreakpoint");
   m_runToCursorAction->setObjectName("actionRunToCursor");
-  for (QAction* a : {m_debugAction, m_pauseAction, m_stopDebugAction, m_stepOverAction, m_stepIntoAction, m_stepOutAction,
-                     m_runToCursorAction, m_toggleBreakpointAction})
-    if (!a->shortcut().isEmpty())
-      a->setToolTip(a->text().remove('&') + " (" + a->shortcut().toString(QKeySequence::NativeText) + ")");
 
   QMenu* help = menuBar()->addMenu(tr("&Help"));
   addWindowMenu(help->menuAction());   // Window: the open project windows (ProjectWindows.cpp)
@@ -670,6 +675,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   fillSchemes();   // (macOS shows an empty menu without its arrow)
   connect(schemes, &QMenu::aboutToShow, this, fillSchemes);
   view->addSeparator();
+  for (QDockWidget* d :
+       {treeDock, problemsDock, outDock, m_registersDock, m_memoryDock, m_watchDock, m_breakpointsDock, m_disasmDock})
+    d->toggleViewAction()->setObjectName("actionShow" + d->objectName());
   view->addAction(treeDock->toggleViewAction());
   view->addAction(problemsDock->toggleViewAction());
   view->addAction(outDock->toggleViewAction());
@@ -723,7 +731,21 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   });
   updateEmptyStates();
 
-  statusBar()->showMessage(tr("Ready. File > New Project (Shift+Cmd+N) to start."));
+  // the menus are complete: the user's shortcuts (Preferences > Keybindings)
+  keybindings::install(menuBar(), this, [this] {
+    updateShortcutTips();
+    updateUltimateActions();
+  });
+
+  statusBar()->showMessage(tr("Ready. File > New Project (%1) to start.").arg(keybindings::label("actionNewProject")));
+}
+
+void MainWindow::updateShortcutTips() {
+  for (QAction* a : {m_debugAction, m_pauseAction, m_stopDebugAction, m_stepOverAction, m_stepIntoAction, m_stepOutAction,
+                     m_runToCursorAction, m_toggleBreakpointAction})
+    a->setToolTip(a->shortcut().isEmpty()
+                      ? QString()   // Qt then shows the text
+                      : a->text().remove('&') + " (" + a->shortcut().toString(QKeySequence::NativeText) + ")");
 }
 
 void MainWindow::log(const QString& line) { m_output->appendPlainText(line); }
@@ -1068,7 +1090,7 @@ QString MainWindow::createProject(const QString& name, const QString& parent, c6
     return {};
   }
   if (!openProject(projPath)) return {};
-  log(tr("Created project %1. Press Cmd+R to build and run it.").arg(projPath));
+  log(tr("Created project %1. Press %2 to build and run it.").arg(projPath, keybindings::label("actionBuildAndRun")));
   return projPath;
 }
 
@@ -1597,9 +1619,9 @@ DocumentEditor* MainWindow::openGraphics(const QString& path) {
     g = b;
   } else if (isMediaFile(clean)) {
     if (!QFileInfo::exists(clean)) {
-      QMessageBox::information(
-          this, tr("Not built yet"),
-          tr("%1 does not exist yet. Build the project (Cmd+B) to create it.").arg(QFileInfo(clean).fileName()));
+      QMessageBox::information(this, tr("Not built yet"),
+                               tr("%1 does not exist yet. Build the project (%2) to create it.")
+                                   .arg(QFileInfo(clean).fileName(), keybindings::label("actionBuild")));
       return nullptr;
     }
     auto* m = new MediaEditor(this);
@@ -2315,9 +2337,9 @@ bool MainWindow::launchC64Debugger(const QString& program, const QString& symbol
     return false;
   }
   if (remote) {
-    log(
-        tr("Debugging in the C64 65XE NES Debugger: its window and C64Wizard's panels both control it. "
-           "Stop Debugging (Shift+F5) closes it."));
+    log(tr("Debugging in the C64 65XE NES Debugger: its window and C64Wizard's panels both control it. "
+           "Stop Debugging (%1) closes it.")
+            .arg(keybindings::label("actionStopDebugging")));
     m_registersDock->show();
     m_memoryDock->show();
     m_watchDock->show();
@@ -2329,9 +2351,9 @@ bool MainWindow::launchC64Debugger(const QString& program, const QString& symbol
     m_debug->attachRetroDebugger(port, program, symbols, debugInfo, breakpointList(), m_watchpoints,
                                  [proc] { return proc && proc->state() != QProcess::NotRunning; });
   } else {
-    log(
-        tr("Debugging in the C64 65XE NES Debugger window: step, breakpoints and memory are there. "
-           "Stop Debugging (Shift+F5) closes it."));
+    log(tr("Debugging in the C64 65XE NES Debugger window: step, breakpoints and memory are there. "
+           "Stop Debugging (%1) closes it.")
+            .arg(keybindings::label("actionStopDebugging")));
   }
   onDebugStateChanged(m_debug->state());
   return true;
@@ -2647,7 +2669,9 @@ void MainWindow::runToCursor() {
   if (!ed) return;
   const int line = ed->textCursor().blockNumber() + 1;
   if (m_debug->state() != DebugSession::State::Paused) {
-    statusBar()->showMessage(tr("Run to Cursor works while the program is paused (start with F5, stop at a breakpoint)."), 5000);
+    statusBar()->showMessage(tr("Run to Cursor works while the program is paused (start with %1, stop at a breakpoint).")
+                                 .arg(keybindings::label("actionStartDebugging")),
+                             5000);
     return;
   }
   if (!m_debug->runToLine(ed->filePath(), line))

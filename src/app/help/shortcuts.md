@@ -1,5 +1,8 @@
 # Keyboard shortcuts
 
+These are the default shortcuts. You can change them, or give one to a menu command that has
+none: see "Changing a shortcut" at the end of this page.
+
 On a Mac keyboard the F-keys may need the **fn** key, unless *Use F1, F2, etc. keys as
 standard function keys* is on in System Settings > Keyboard.
 
@@ -32,7 +35,7 @@ standard function keys* is on in System Settings > Keyboard.
 | Cmd+D | Duplicate line |
 | Cmd+] / Cmd+[ | Indent / outdent (also Tab / Shift+Tab on selected lines) |
 | Ctrl+I or Shift+Cmd+I | Re-indent (assembler) |
-| Shift+Cmd+R | Renumber Lines… (BASIC) |
+| Option+Cmd+R | Renumber Lines… (BASIC) |
 | Option+click | Open a web address in the browser, or a memory address in the Commodore Navigator memory map |
 
 ## Find and replace
@@ -54,7 +57,7 @@ standard function keys* is on in System Settings > Keyboard.
 |---|---|
 | Cmd+B | Build |
 | Cmd+R | Build and Run in VICE |
-| Ctrl+Cmd+R | Build & Run on Ultimate |
+| Shift+Cmd+R | Build & Run on Ultimate |
 
 ## Debugging
 
@@ -76,3 +79,18 @@ standard function keys* is on in System Settings > Keyboard.
 | Cmd+F | Search help (in the help window) |
 | Cmd+[ and Cmd+] | Back and forward (in the help window) |
 | Escape or Cmd+W | Close the help window |
+
+## Changing a shortcut
+
+1. Open **C64Wizard › Preferences…** (Cmd+,) and choose the **Keybindings** tab. It lists every
+   menu command. The search field finds one by name or by shortcut.
+2. Click a command, then click **Shortcut** and press the new keys.
+3. Click **OK**. The shortcut works at once in every open window.
+
+- If another command had those keys, it loses them, and a line under the list says which one.
+- A shortcut needs Cmd or Ctrl, unless it is a function key: other keys are for typing.
+- **Remove** leaves a command without a shortcut. **Use Default** puts its own one back, and
+  **Reset All** does that for every command. Changed shortcuts are in bold.
+- The gray ones (Undo, Redo, Cut, Copy, Paste, Preferences and Quit) are the same in every Mac
+  app and can't be changed. Keys that work only inside an editor or the help window aren't
+  listed.

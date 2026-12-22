@@ -3,6 +3,7 @@
 #include "Preferences.hpp"
 #include "TemplateFolder.hpp"
 #include "HelpWindow.hpp"
+#include "Keybindings.hpp"
 #include "SampleLibrary.hpp"
 #include "SetupWizard.hpp"
 #include "ThemesPage.hpp"
@@ -265,9 +266,9 @@ PreferencesDialog::PreferencesDialog(QWidget* parent) : QDialog(parent) {
     m_runWith = combo("comboRunWith", ToolPaths::runWith());
     m_runWith->setItemText(0, tr("VICE"));
     auto* h = new QHBoxLayout;
-    h->addWidget(new QLabel(tr("Debug (F5) with"), this));
+    h->addWidget(new QLabel(tr("Debug with"), this));
     h->addWidget(m_debugWith);
-    h->addWidget(new QLabel(tr("Run (Cmd+R) with"), this));
+    h->addWidget(new QLabel(tr("Run with"), this));
     h->addWidget(m_runWith);
     h->addStretch();
     h->addWidget(detect);
@@ -448,6 +449,9 @@ PreferencesDialog::PreferencesDialog(QWidget* parent) : QDialog(parent) {
   m_themes = new ThemesPage(this);
   m_themes->setObjectName("themesPage");
   m_tabs->addTab(m_themes, tr("Appearance"));
+  m_keybindings = new KeybindingsPage(this);
+  m_keybindings->setObjectName("keybindingsPage");
+  m_tabs->addTab(m_keybindings, tr("Keybindings"));
   m_ultimate = new UltimatePage(this);
   m_ultimate->setObjectName("ultimatePage");
   m_tabs->addTab(m_ultimate, tr("Ultimate"));
@@ -457,6 +461,7 @@ PreferencesDialog::PreferencesDialog(QWidget* parent) : QDialog(parent) {
 }
 
 void PreferencesDialog::showAppearance() { m_tabs->setCurrentWidget(m_themes); }
+void PreferencesDialog::showKeybindings() { m_tabs->setCurrentWidget(m_keybindings); }
 void PreferencesDialog::showUltimate() { m_tabs->setCurrentWidget(m_ultimate); }
 
 void PreferencesDialog::reject() {
@@ -492,6 +497,7 @@ void PreferencesDialog::accept() {
   samplelibrary::save(m_library->copy(), m_library->chosenFolder());
   m_themes->commit();
   m_ultimate->save();
+  m_keybindings->save();
   QDialog::accept();
 }
 

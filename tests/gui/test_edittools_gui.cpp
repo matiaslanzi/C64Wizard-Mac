@@ -158,7 +158,7 @@ void EditToolsGuiTests::menuShowsTheToolsOfTheCurrentFile() {
   QVERIFY(!t->sortLines->isVisible());
 
   // the shortcuts, and none taken twice
-  QCOMPARE(t->renumber->shortcut(), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R));
+  QCOMPARE(t->renumber->shortcut(), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_R));
   QCOMPARE(t->toggleComment->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_Slash));
   QCOMPARE(t->reindent->shortcuts(),
            (QList<QKeySequence>{QKeySequence(Qt::META | Qt::Key_I), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_I)}));
