@@ -57,8 +57,8 @@ characters per set (Plus/4, PET, CBM-II) get the reversed ones as characters 128
 - **Raw binary** (2048 bytes), ready for `.import binary`,
 - **PNG** of the whole set.
 
-As with sprites, C64Wizard offers to export to the same file again every time the charset is
-saved. **Import…** reads a raw charset (8 bytes per character) starting at the selected
+As with sprites, the save window can include a source or binary file in the project, and
+export to the same file again on every save. **Import…** reads a raw charset (8 bytes per character) starting at the selected
 character.
 
 ## Using a charset in your program

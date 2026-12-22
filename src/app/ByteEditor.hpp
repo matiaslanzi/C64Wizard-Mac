@@ -65,7 +65,7 @@ public:
 
   // dialogs, replaceable for tests
   std::function<QString(const QString& label, const QString& value)> askText;   // empty = cancel
-  std::function<QString(const QString& suggested, const QString& filter)> chooseSavePath;
+  std::function<ExportChoice(const QString& suggested, const QString& filter)> chooseSavePath;
 
 protected:
   std::shared_ptr<Snapshot> snapshot() const override;

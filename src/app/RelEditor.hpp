@@ -6,6 +6,8 @@
 // its length. Records can be appended (empty ones, $FF then zeros, as the drive makes them),
 // and the whole file imported from or exported to a plain binary of fixed-size records.
 
+#include "ExportPanel.hpp"
+
 #include "c64core/BinaryIO.hpp"
 
 #include <QDialog>
@@ -64,7 +66,8 @@ public:
   // dialogs, replaceable for tests
   std::function<int()> askAppendCount;   // 0 = cancel
   std::function<QString()> chooseImportFile;
-  std::function<QString()> chooseExportFile;
+  std::function<ExportChoice()> chooseExportFile;
+  std::function<void(const ExportChoice& choice)> exported;   // after Export… wrote the file (may be empty)
 
 private:
   void refreshList();

@@ -59,6 +59,14 @@ debugged in VICE at the same time.
 - **File > Open File…** (Cmd+O): open a source, graphics file or disk image, in the project or not.
 - Drop files from Finder onto the window to open them; drop a `.c64proj` to open the project.
 
+## Exported files
+
+When an editor exports a file a program can use (source, raw data, a C64 picture format, a
+`.prg`), the save window has **Include the file in the project**. This works in the sprite,
+charset, screen, map, bitmap and byte editors, for the records of a REL file, and for files
+extracted from a disk or tape image. PNG and GIF pictures are only for viewing, so they
+don't have it.
+
 ## Opening and saving
 
 - **File > Open Project…** (Shift+Cmd+O) and **File > Open Recent**. A window that already has

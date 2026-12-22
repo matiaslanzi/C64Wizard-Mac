@@ -3,10 +3,12 @@
 // copied to a temporary folder.
 
 #include "Branding.hpp"
+#include "ByteEditor.hpp"
 #include "CharScreenEditor.hpp"
 #include "CharsetEditor.hpp"
 #include "Preferences.hpp"
 #include "MainWindow.hpp"
+#include "MediaEditor.hpp"
 #include "SpriteEditor.hpp"
 
 #include "c64core/PixelOps.hpp"
@@ -29,7 +31,12 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QImage>
+#include <QFileDialog>
 #include <QImageReader>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMenu>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -37,9 +44,11 @@
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QTreeWidget>
 #include <QUndoStack>
 
+#include <functional>
 #include <memory>
 
 namespace {
@@ -65,6 +74,57 @@ QString tabTitle(MainWindow& w, QWidget* page) {
 void click(QWidget* canvasOwner, gfx::PixelCanvas* canvas, int x, int y, Qt::MouseButton b = Qt::LeftButton) {
   Q_UNUSED(canvasOwner);
   QTest::mouseClick(canvas, b, {}, canvas->pixelCenter(x, y));
+}
+
+// Chooses an entry of the editor's Export menu and saves as path in the file dialog.
+// inDialog sees the save window (its checkboxes) before that.
+bool exportThroughMenu(DocumentEditor* e, const QString& entry, const QString& path,
+                       const std::function<void(QFileDialog*)>& inDialog = {}) {
+  bool picked = false, saved = false;
+  int ticks = 0;
+  QTimer poll;   // the menu and the save window each run their own event loop
+  QObject::connect(&poll, &QTimer::timeout, e, [&] {
+    if (auto* d = qobject_cast<QFileDialog*>(QApplication::activeModalWidget()); d && picked && !saved) {
+      saved = true;
+      if (inDialog) inDialog(d);
+      d->selectFile(path);
+      QTimer::singleShot(0, d, [d, path] {
+        d->findChild<QLineEdit*>("fileNameEdit")->setText(path);   // not the suggested file it may have selected
+        QMetaObject::invokeMethod(d, "accept");
+      });
+      return;
+    }
+    auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+    if (menu && !picked) {
+      for (QAction* a : menu->actions())
+        if (a->text().startsWith(entry)) {
+          picked = true;
+          menu->setActiveAction(a);
+          // from its own event: a timer does not fire again while its slot runs
+          QTimer::singleShot(0, menu, [menu] { QTest::keyClick(menu, Qt::Key_Return); });
+          return;
+        }
+      menu->close();
+    } else if (++ticks > 1000) {   // stuck: fail instead of hanging
+      if (menu) menu->close();
+      if (QWidget* w = QApplication::activeModalWidget()) w->close();
+    }
+  });
+  poll.start(5);
+  e->findChild<QToolButton*>("buttonExport")->click();
+  return picked && saved && QFileInfo::exists(path);
+}
+
+// the files in the saved project
+QStringList projectFiles(const QString& dir) {
+  QStringList files;
+  const QStringList projects = QDir(dir).entryList({"*.c64proj"});
+  if (projects.isEmpty()) return files;
+  QFile f(QDir(dir).filePath(projects.first()));
+  if (!f.open(QIODevice::ReadOnly)) return files;
+  for (const auto& el : QJsonDocument::fromJson(f.readAll()).object()["elements"].toArray())
+    files << el.toObject()["file"].toString();
+  return files;
 }
 
 }  // namespace
@@ -95,6 +155,10 @@ private slots:
   void charsetClickSelectsAndPaints();
   void charsetMulticolorMode();
   void charsetExportsAndImport();
+  void exportsOfferTheProject_data();
+  void exportsOfferTheProject();
+  void saveWindowOptions();
+  void otherExportsOfferTheProject();
   void romCharsetLoadsWhenVICEIsInstalled();
   void characterRomComesFromVice();
   void newCharsetStartsFromRomOrEmpty();
@@ -680,6 +744,105 @@ void GraphicsGuiTests::charsetExportsAndImport() {
   QCOMPARE(c->importRaw(part.fileName()), 8);
   QCOMPARE(c->project().chars[0].data, c->project().chars[64].data);
   QCOMPARE(c->project().chars[7].data, c->project().chars[71].data);
+}
+
+void GraphicsGuiTests::exportsOfferTheProject_data() {
+  QTest::addColumn<QString>("document");
+  QTest::addColumn<QString>("entry");
+  QTest::addColumn<QString>("exported");
+  QTest::addColumn<bool>("offered");
+  QTest::newRow("sprites, source") << "sprites.spriteproject" << "Kick Assembler" << "out.asm" << true;
+  QTest::newRow("sprites, raw") << "sprites.spriteproject" << "Raw binary" << "out.bin" << true;
+  QTest::newRow("sprites, PNG") << "sprites.spriteproject" << "PNG" << "out.png" << false;
+  QTest::newRow("sprites, GIF") << "sprites.spriteproject" << "Animated GIF" << "out.gif" << false;
+  QTest::newRow("charset, raw") << "chars.charsetproject" << "Raw binary" << "out.bin" << true;
+  QTest::newRow("charset, PNG") << "chars.charsetproject" << "PNG" << "out.png" << false;
+  QTest::newRow("screen, raw") << "new.charscreen" << "Raw screen" << "out.bin" << true;
+  QTest::newRow("screen, GIF") << "new.charscreen" << "GIF" << "out.gif" << false;
+  QTest::newRow("map, source") << "new.mapproject" << "Kick Assembler" << "out.asm" << true;
+  QTest::newRow("map, PNG") << "new.mapproject" << "PNG" << "out.png" << false;
+  QTest::newRow("bitmap, raw") << "new.graphicscreen" << "Raw bitmap (" << "out.bin" << true;
+  QTest::newRow("bitmap, PNG") << "new.graphicscreen" << "PNG" << "out.png" << false;
+}
+
+void GraphicsGuiTests::exportsOfferTheProject() {
+  QFETCH(QString, document);
+  QFETCH(QString, entry);
+  QFETCH(QString, exported);
+  QFETCH(bool, offered);
+  DocumentEditor* e = m_w->openGraphics(QDir(m_dir).filePath(document));
+  QVERIFY(e);
+  const QString out = QDir(m_dir).filePath(exported);
+  bool hasOption = false;
+  QVERIFY(exportThroughMenu(e, entry, out, [&](QFileDialog* d) {
+    auto* box = d->findChild<QCheckBox*>("checkAddToProject");
+    hasOption = box && box->isChecked();
+  }));
+  QCOMPARE(hasOption, offered);
+  QCOMPARE(projectFiles(m_dir).count(exported), offered ? 1 : 0);
+  // again: still in the project once
+  QFile::remove(out);
+  QVERIFY(exportThroughMenu(e, entry, out));
+  QCOMPARE(projectFiles(m_dir).count(exported), offered ? 1 : 0);
+}
+
+void GraphicsGuiTests::saveWindowOptions() {
+  SpriteEditor* s = openSprites();
+  const auto set = [](bool project, bool everySave) {
+    return [=](QFileDialog* d) {
+      d->findChild<QCheckBox*>("checkAddToProject")->setChecked(project);
+      d->findChild<QCheckBox*>("checkEverySave")->setChecked(everySave);
+    };
+  };
+  const auto target = [s] { return QString::fromStdString(s->project().exportFilename); };
+  QVERIFY(exportThroughMenu(s, "Raw binary", QDir(m_dir).filePath("a.bin"), set(false, false)));
+  QVERIFY(!projectFiles(m_dir).contains("a.bin"));
+  QCOMPARE(target(), QString("sprites.asm"));   // as it was
+  QVERIFY(exportThroughMenu(s, "Raw binary", QDir(m_dir).filePath("sprites.bin"), set(false, true)));
+  QVERIFY(!projectFiles(m_dir).contains("sprites.bin"));
+  QCOMPARE(target(), QString("sprites.bin"));
+  // the suggested file is the one written on every save: the option is on, and off stops it
+  bool on = false;
+  QFile::remove(QDir(m_dir).filePath("sprites.bin"));   // no question about replacing it
+  QVERIFY(exportThroughMenu(s, "Raw binary", QDir(m_dir).filePath("sprites.bin"), [&](QFileDialog* d) {
+    on = d->findChild<QCheckBox*>("checkEverySave")->isChecked();
+    set(true, false)(d);
+  }));
+  QVERIFY(on);
+  QVERIFY(projectFiles(m_dir).contains("sprites.bin"));
+  QCOMPARE(target(), QString());
+}
+
+void GraphicsGuiTests::otherExportsOfferTheProject() {
+  const auto include = [](const QString& path) {
+    ExportChoice c(path);
+    c.addToProject = true;
+    return c;
+  };
+  // the byte editor
+  QFile f(QDir(m_dir).filePath("data.bin"));
+  QVERIFY(f.open(QIODevice::WriteOnly));
+  f.write("abcd");
+  f.close();
+  ByteEditor* b = m_w->openBytes(f.fileName());
+  QVERIFY(b);
+  b->chooseSavePath = [&](const QString&, const QString&) { return include(QDir(m_dir).filePath("bytes.asm")); };
+  b->findChild<QToolButton*>("buttonExport")->menu()->actions().at(0)->trigger();
+  QCOMPARE(projectFiles(m_dir).count("bytes.asm"), 1);
+  // files extracted from a disk image, all in one question
+  const QString disk = QDir(m_dir).filePath("test.d64");
+  QString error;
+  QVERIFY2(!m_w->createNewFile(disk, &error).isEmpty(), qPrintable(error));
+  auto* m = qobject_cast<MediaEditor*>(m_w->openGraphics(disk));
+  QVERIFY(m);
+  QCOMPARE(m->addFiles({f.fileName(), QDir(m_dir).filePath("bytes.asm")}), 2);
+  m->selectRows({0, 1});
+  QVERIFY(QDir(m_dir).mkdir("out"));
+  m->chooseExtractDirectory = [&] { return include(QDir(m_dir).filePath("out")); };
+  m->action("actionExtract")->trigger();
+  const QStringList files = QDir(QDir(m_dir).filePath("out")).entryList(QDir::Files);
+  QCOMPARE(files.size(), 2);
+  for (const QString& p : files) QCOMPARE(projectFiles(m_dir).count("out/" + p), 1);
 }
 
 void GraphicsGuiTests::romCharsetLoadsWhenVICEIsInstalled() {

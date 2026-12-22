@@ -66,7 +66,7 @@ ByteEditor::ByteEditor(QWidget* parent) : DocumentEditor(parent) {
     return ok ? t : QString();
   };
   chooseSavePath = [this](const QString& suggested, const QString& filter) {
-    return QFileDialog::getSaveFileName(this, tr("Export"), suggested, filter);
+    return askExportFile(tr("Export"), suggested, filter);
   };
   buildUi();
 }
@@ -477,11 +477,16 @@ void ByteEditor::exportInteractive(ExportFormat format) {
   const QString filter = format == ExportFormat::KickSource ? tr("Kick Assembler source (*.asm)")
                          : format == ExportFormat::Raw      ? tr("Binary (*.bin)")
                                                             : tr("Program (*.prg)");
-  const QString path = chooseSavePath(dir + "/" + base + "-export" + suffix, filter);
+  const ExportChoice choice = chooseSavePath(dir + "/" + base + "-export" + suffix, filter);
+  const QString path = choice.path;
   if (path.isEmpty()) return;
   QString error;
-  if (exportBytes(path, format, load, &error)) emit message(tr("Exported %1").arg(path));
-  else emit message(error);
+  if (!exportBytes(path, format, load, &error)) {
+    emit message(error);
+    return;
+  }
+  emit message(tr("Exported %1").arg(path));
+  includeExported(choice, {path});
 }
 
 void ByteEditor::showContextMenu(const QPoint& globalPos) {

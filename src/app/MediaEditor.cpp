@@ -397,8 +397,8 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
           &QAction::triggered, this, [this] { addFiles(chooseFilesToAdd()); });
   connect(add("actionExtract", tr("Extract…"), tr("Copy the selected files to a folder (or drag them to Finder)")),
           &QAction::triggered, this, [this] {
-            const QString dir = chooseExtractDirectory();
-            if (!dir.isEmpty()) extractTo(dir);
+            const ExportChoice choice = chooseExtractDirectory();
+            if (!choice.path.isEmpty()) includeExported(choice, extractTo(choice.path));
           });
   connect(add("actionDelete", tr("Delete"), tr("Scratch the selected files"), QKeySequence::Delete), &QAction::triggered, this,
           [this] { deleteSelected(); });
@@ -655,9 +655,7 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
                                          QFileInfo(filePath()).absolutePath(),
                                          tr("C64 files (*.prg *.seq *.usr *.bin);;All files (*)"));
   };
-  chooseExtractDirectory = [this] {
-    return QFileDialog::getExistingDirectory(this, tr("Extract to"), QFileInfo(filePath()).absolutePath());
-  };
+  chooseExtractDirectory = [this] { return askExportFolder(tr("Extract to"), QFileInfo(filePath()).absolutePath()); };
   askNewName = [this](const QString& current) {
     bool ok = false;
     const QString name =
@@ -690,6 +688,11 @@ MediaEditor::MediaEditor(QWidget* parent) : DocumentEditor(parent) {
   };
   editRecords = [this](const QString& name, int length, const c64::Bytes& records) -> std::optional<c64::Bytes> {
     RelRecordDialog dialog(name, length, records, this);
+    dialog.chooseExportFile = [this, name] {
+      return askExportFile(tr("Export Records"), QFileInfo(filePath()).dir().filePath(name.toLower() + ".bin"),
+                           tr("Binary files (*.bin *.rel);;All files (*)"));
+    };
+    dialog.exported = [this](const ExportChoice& choice) { includeExported(choice, {choice.path}); };
     if (dialog.exec() != QDialog::Accepted) return std::nullopt;
     return dialog.records();
   };

@@ -336,11 +336,16 @@ void CharScreenEditor::showExportMenu() {
   QMenu menu(this);
   const QString base = QFileInfo(filePath()).absolutePath() + "/" + QFileInfo(filePath()).completeBaseName();
   auto run = [this](const QString& title, const QString& suggested, const QString& filter, auto fn) {
-    const QString path = QFileDialog::getSaveFileName(this, title, suggested, filter);
+    const ExportChoice choice = askExportFile(title, suggested, filter);
+    const QString path = choice.path;
     if (path.isEmpty()) return;
     QString e;
-    if (!fn(path, &e)) QMessageBox::warning(this, title, e);
-    else emit message(tr("Exported %1").arg(path));
+    if (!fn(path, &e)) {
+      QMessageBox::warning(this, title, e);
+      return;
+    }
+    emit message(tr("Exported %1").arg(path));
+    includeExported(choice, {path});
   };
   menu.addAction(tr("Kick Assembler source with charset…"), this, [=, this] {
     run(tr("Export Screen"), base + ".asm", tr("Assembler source (*.asm)"),

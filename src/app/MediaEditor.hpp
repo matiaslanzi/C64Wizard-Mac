@@ -161,7 +161,7 @@ public:
 
   // dialogs, replaceable for tests
   std::function<QStringList()> chooseFilesToAdd;
-  std::function<QString()> chooseExtractDirectory;
+  std::function<ExportChoice()> chooseExtractDirectory;
   std::function<QString(const QString& current)> askNewName;   // empty = cancel
   std::function<bool(const QString& report)> askRepair;       // validate found problems
 

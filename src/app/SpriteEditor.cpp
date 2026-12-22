@@ -515,7 +515,9 @@ void SpriteEditor::showExportMenu() {
   const QString dir = QFileInfo(filePath()).absolutePath();
   const QString base = QFileInfo(filePath()).completeBaseName();
   auto run = [this, dir](const QString& title, const QString& name, const QString& filter, auto fn) {
-    const QString path = QFileDialog::getSaveFileName(this, title, QDir(dir).filePath(name), filter);
+    const QString suggested = QDir(dir).filePath(name);
+    const ExportChoice choice = askExportFile(title, suggested, filter, true);
+    const QString path = choice.path;
     if (path.isEmpty()) return;
     QString error;
     if (!(this->*fn)(path, &error)) {
@@ -523,11 +525,12 @@ void SpriteEditor::showExportMenu() {
       return;
     }
     emit message(tr("Exported %1 sprites to %2").arg(itemCount()).arg(path));
-    if (!path.endsWith(".png", Qt::CaseInsensitive) &&
-        QMessageBox::question(this, title, tr("Export to this file again every time the sprite set is saved?")) ==
-            QMessageBox::Yes)
+    includeExported(choice, {path});
+    if (choice.everySave && !isExportTarget(path))
       modify(tr("Set export file"),
              [this, path] { m_project.exportFilename = QFileInfo(filePath()).dir().relativeFilePath(path).toStdString(); });
+    else if (!choice.everySave && path == suggested && isExportTarget(path))   // the checkbox was on
+      modify(tr("Clear export file"), [this] { m_project.exportFilename.clear(); });
   };
   menu.addAction(tr("Kick Assembler source (.asm)…"), this, [=] {
     run(tr("Export as Kick Assembler source"), base + "_sprites.asm", tr("Assembler source (*.asm)"),

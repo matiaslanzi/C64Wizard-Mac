@@ -41,6 +41,8 @@ add_library(c64wizard_app STATIC
   Branding.cpp
   Branding.hpp
   ClickWatcher.mm
+  ExportPanel.mm
+  ExportPanel.hpp
   ClickWatcher.hpp
   SetupWizard.cpp
   SetupWizard.hpp
@@ -100,7 +102,7 @@ target_include_directories(c64wizard_app PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(c64wizard_app PUBLIC c64::core c64_ultimate Qt6::Widgets Qt6::Network)
 target_compile_options(c64wizard_app PRIVATE -Wall -Wextra -Wpedantic)
 # the AppKit code manages its objects with ARC
-set_source_files_properties(ClickWatcher.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+set_source_files_properties(ClickWatcher.mm ExportPanel.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
 target_link_libraries(c64wizard_app PRIVATE "-framework AppKit")
 # fallback when the app runs without bundled samples
 target_compile_definitions(c64wizard_app PRIVATE C64W_SOURCE_SAMPLES_DIR="${PROJECT_SOURCE_DIR}/samples"

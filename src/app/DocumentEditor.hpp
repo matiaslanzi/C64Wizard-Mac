@@ -3,9 +3,12 @@
 // through whole-project snapshots, saving (plus the export written on every save), and the
 // item clipboard the Edit menu uses.
 
+#include "ExportPanel.hpp"
+
 #include "c64core/BinaryIO.hpp"
 #include "c64core/Project.hpp"
 
+#include <QStringList>
 #include <QWidget>
 
 #include <functional>
@@ -55,6 +58,11 @@ public:
   // A bar above the editor (Live on Ultimate); editors without a top bar layout ignore it.
   void addTopBar(QWidget* bar);
 
+  // Set by the main window: whether a project is open, and adding exported files to it. An
+  // editor without them doesn't offer it.
+  std::function<bool()> hasProject;
+  std::function<void(const QStringList& paths)> addToProject;
+
 signals:
   void dirtyChanged(bool dirty);
   void message(const QString& text);
@@ -68,6 +76,15 @@ protected:
   // disk image writes it into the image instead).
   virtual bool writeDocument(const QByteArray& bytes, QString* error);
   virtual void refreshAll() = 0;
+
+  // The save window of an export. It offers to include the file in the project (not for
+  // pictures, which are only for viewing) and, if the editor can, to export on every save.
+  ExportChoice askExportFile(const QString& title, const QString& suggested, const QString& filter, bool offerEverySave = false);
+  ExportChoice askExportFolder(const QString& title, const QString& start);
+  // Call when the files are written: adds them to the project if that was chosen.
+  void includeExported(const ExportChoice& choice, const QStringList& paths);
+  // Whether path is the file written on every save.
+  bool isExportTarget(const QString& path) const;
 
   // Runs change() and records it as one undo step (then refreshes everything).
   void modify(const QString& text, const std::function<void()>& change);

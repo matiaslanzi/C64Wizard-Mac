@@ -2,12 +2,18 @@
 
 #include "DocumentEditor.hpp"
 
-#include <QVBoxLayout>
-
+#include <QFileInfo>
 #include <QSaveFile>
 #include <QUndoStack>
+#include <QVBoxLayout>
 
 namespace {
+
+// PNG and GIF exports are for viewing: a program can't use them.
+bool isPicture(const QString& path) {
+  const QString suffix = QFileInfo(path).suffix().toLower();
+  return suffix == "png" || suffix == "gif";
+}
 
 class SnapshotCommand : public QUndoCommand {
 public:
@@ -59,6 +65,32 @@ void DocumentEditor::addTopBar(QWidget* bar) {
 bool DocumentEditor::isDirty() const { return !m_undo->isClean(); }
 
 void DocumentEditor::writeExportTarget(const QString&, QString*) {}
+
+bool DocumentEditor::isExportTarget(const QString& path) const {
+  const QString target = exportTarget();
+  return !target.isEmpty() && QFileInfo(target).absoluteFilePath() == QFileInfo(path).absoluteFilePath();
+}
+
+ExportChoice DocumentEditor::askExportFile(const QString& title, const QString& suggested, const QString& filter,
+                                           bool offerEverySave) {
+  ExportOffer offer;
+  if (!isPicture(suggested)) {
+    offer.project = hasProject && addToProject && hasProject();
+    offer.everySave = offerEverySave;
+    offer.everySaveChecked = isExportTarget(suggested);
+  }
+  return chooseExportFile(this, title, suggested, filter, offer);
+}
+
+ExportChoice DocumentEditor::askExportFolder(const QString& title, const QString& start) {
+  ExportOffer offer;
+  offer.project = hasProject && addToProject && hasProject();
+  return chooseExportFolder(this, title, start, offer);
+}
+
+void DocumentEditor::includeExported(const ExportChoice& choice, const QStringList& paths) {
+  if (choice.addToProject && addToProject && !paths.isEmpty()) addToProject(paths);
+}
 
 bool DocumentEditor::writeDocument(const QByteArray& bytes, QString* error) { return writeFileBytes(m_path, bytes, error); }
 

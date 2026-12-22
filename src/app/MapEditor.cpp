@@ -579,11 +579,16 @@ void MapEditor::showExportMenu() {
   QMenu menu(this);
   const QString base = QFileInfo(filePath()).absolutePath() + "/" + QFileInfo(filePath()).completeBaseName();
   auto run = [this](const QString& suggested, const QString& filter, auto fn) {
-    const QString path = QFileDialog::getSaveFileName(this, tr("Export"), suggested, filter);
+    const ExportChoice choice = askExportFile(tr("Export"), suggested, filter);
+    const QString path = choice.path;
     if (path.isEmpty()) return;
     QString e;
-    if (!fn(path, &e)) QMessageBox::warning(this, tr("Export"), e);
-    else emit message(tr("Exported %1").arg(path));
+    if (!fn(path, &e)) {
+      QMessageBox::warning(this, tr("Export"), e);
+      return;
+    }
+    emit message(tr("Exported %1").arg(path));
+    includeExported(choice, {path});
   };
   menu.addAction(tr("Kick Assembler source (map and tiles)…"), this, [=, this] {
     run(base + ".asm", tr("Assembler source (*.asm)"), [this](const QString& p, QString* e) { return exportKickAsm(p, e); });

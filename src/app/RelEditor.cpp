@@ -140,9 +140,11 @@ RelRecordDialog::RelRecordDialog(const QString& fileName, int recordLength, cons
     if (!path.isEmpty() && !importFile(path, &error)) m_status->setText(error);
   });
   connect(exp, &QPushButton::clicked, this, [this] {
-    const QString path = chooseExportFile();
+    const ExportChoice choice = chooseExportFile();
     QString error;
-    if (!path.isEmpty() && !exportFile(path, &error)) m_status->setText(error);
+    if (choice.path.isEmpty()) return;
+    if (!exportFile(choice.path, &error)) m_status->setText(error);
+    else if (exported) exported(choice);
   });
 
   askAppendCount = [this] {
@@ -154,8 +156,8 @@ RelRecordDialog::RelRecordDialog(const QString& fileName, int recordLength, cons
     return QFileDialog::getOpenFileName(this, tr("Import Records"), QString(), tr("Binary files (*.bin *.rel);;All files (*)"));
   };
   chooseExportFile = [this, fileName] {
-    return QFileDialog::getSaveFileName(this, tr("Export Records"), fileName.toLower() + ".bin",
-                                        tr("Binary files (*.bin *.rel);;All files (*)"));
+    return ::chooseExportFile(this, tr("Export Records"), fileName.toLower() + ".bin",
+                              tr("Binary files (*.bin *.rel);;All files (*)"), {});
   };
 
   connect(m_list, &QTreeWidget::currentItemChanged, this, [this] { showRecord(currentRecord()); });

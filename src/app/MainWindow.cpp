@@ -1366,11 +1366,23 @@ void MainWindow::onAddFiles() {
   for (const auto& f : files) addToProject(QFileInfo(f).absoluteFilePath());
 }
 
-void MainWindow::addToProject(const QString& absolutePath) {
-  if (!m_project) return;
-  const std::string rel = relativeToProject(absolutePath).toStdString();
+bool MainWindow::projectHas(const QString& absolutePath) const {
+  if (!m_project) return false;
   for (const auto& el : m_project->elements)
-    if (resolve(el.file) == QDir::cleanPath(absolutePath)) return;   // already there
+    if (el.type != c64::ElementType::Folder && resolve(el.file) == QDir::cleanPath(absolutePath)) return true;
+  return false;
+}
+
+void MainWindow::offerProjectForExports(DocumentEditor* editor) {
+  editor->hasProject = [this] { return m_project.has_value(); };
+  editor->addToProject = [this](const QStringList& paths) {
+    for (const QString& p : paths) addToProject(p, false);
+  };
+}
+
+void MainWindow::addToProject(const QString& absolutePath, bool canBeMain) {
+  if (!m_project || projectHas(absolutePath)) return;
+  const std::string rel = relativeToProject(absolutePath).toStdString();
   std::vector<std::string> configNames;
   for (const auto& c : m_project->configs) configNames.push_back(c.name);
   c64::ProjectElement el = c64::makeAsmElement(rel, configNames);
@@ -1397,7 +1409,7 @@ void MainWindow::addToProject(const QString& absolutePath) {
     el.targetType = c64::CompileTarget::None;
   }
   m_project->elements.push_back(std::move(el));
-  if (m_project->mainDocument.empty() && !isBasicFile(absolutePath) && !isGraphicsFile(absolutePath) &&
+  if (canBeMain && m_project->mainDocument.empty() && !isBasicFile(absolutePath) && !isGraphicsFile(absolutePath) &&
       !isMediaFile(absolutePath))
     m_project->mainDocument = rel;
   m_projectDirty = true;
@@ -1611,6 +1623,7 @@ DocumentEditor* MainWindow::openGraphics(const QString& path) {
   }
   if (!g) return nullptr;
   connect(g, &DocumentEditor::message, this, &MainWindow::log);
+  offerProjectForExports(g);
   g->setMachine(machine(), model());
   // screens, maps and bitmaps have no export file of their own: the project element's target is it
   if (m_project && (suffix == "charscreen" || suffix == "mapproject" || suffix == "graphicscreen"))
@@ -1634,6 +1647,7 @@ ByteEditor* MainWindow::currentByteEditor() const { return qobject_cast<ByteEdit
 
 void MainWindow::addEditorTab(DocumentEditor* g, const QString& title, const QString& tip) {
   connect(g, &DocumentEditor::message, this, &MainWindow::log);
+  offerProjectForExports(g);
   const int idx = m_tabs->addTab(g, title);
   m_tabs->setTabToolTip(idx, tip);
   m_tabs->setCurrentIndex(idx);

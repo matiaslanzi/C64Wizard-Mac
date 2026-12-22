@@ -213,7 +213,11 @@ private:
   void onNewFile();
   void onAddFiles();
   void onSetMainDocument();
-  void addToProject(const QString& absolutePath);
+  // canBeMain: the file becomes the main document of a project that has none (not for exports,
+  // which are data for a program).
+  void addToProject(const QString& absolutePath, bool canBeMain = true);
+  bool projectHas(const QString& absolutePath) const;
+  void offerProjectForExports(DocumentEditor* editor);   // "Include the file in the project"
   QString relativeToProject(const QString& absolutePath) const;
   void onOpen();
   void onOpenFile();

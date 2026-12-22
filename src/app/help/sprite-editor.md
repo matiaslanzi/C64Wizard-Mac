@@ -71,9 +71,9 @@ several layers; they are saved in the sprite project.
 - **Animated GIF**: the animation (From sprite to To sprite, at its speed) at four times the
   size, on the background color; it loops.
 
-After exporting to source or binary, C64Wizard asks whether to **export to this file again
-every time the sprite set is saved**. Say yes, and Cmd+S keeps the exported file up to date, so
-your program always builds with the newest sprites. **Export… > Stop exporting on save**
+For source and binary, the save window has two options. **Include the file in the
+project** adds it to the open project. **Export to this file again on every save** makes Cmd+S
+keep the exported file up to date, so your program always builds with the newest sprites. **Export… > Stop exporting on save**
 turns it off.
 
 **Import…** reads raw sprite data (64 bytes per sprite) into the set, starting at the selected
