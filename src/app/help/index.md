@@ -13,7 +13,8 @@ you are working in. Type in the search field on the left to search every page.
 2. [Your first program](first-program.md): a new project, build it, run it.
 3. [The C64Wizard window](interface.md): the panels, one window per project, and
    **Option-click** on a link or a memory address (`$d020`) to open it.
-4. **Help > Open Sample Project** has ready-made projects to explore: HelloTest,
+4. [Preferences](preferences.md): the tools, the look, and your own **keyboard shortcuts**.
+5. **Help > Open Sample Project** has ready-made projects to explore: HelloTest,
    DebugDemo, GraphicsDemo, ScreenDemo, BitmapDemo, DiskDemo, TapeDemo and HardwareTests, plus one for each
    other machine: Vic20Demo, C128Demo, Plus4Demo, PetDemo, CbmDemo, DtvDemo and ScpuDemo.
 
@@ -26,7 +27,8 @@ Settings…. See [Machines](machines.md).
 
 ## Writing and running code
 
-- [Projects and files](projects.md): the project tree, the main document, adding files,
+- [Projects and files](projects.md): the project tree, the main document, adding, renaming and
+  deleting files, including exported files,
   several projects at once (one window each), importing `.c64` projects.
 - [The source editor](source-editor.md): editing Kick Assembler and BASIC; Option-click links
   and memory addresses.
@@ -60,7 +62,7 @@ Settings…. See [Machines](machines.md).
 
 ## Reference
 
-- [Keyboard shortcuts](shortcuts.md)
+- [Keyboard shortcuts](shortcuts.md): the defaults, and how to change them
 - [Kick Assembler quick reference](kick-assembler.md)
 - [6510 instruction set](cpu-6510.md)
 - [C64 memory map](c64-memory-map.md)

@@ -18,15 +18,16 @@ and debug in VICE's **xplus4**, started with `-model plus4` or `-model c16`.
 
 ## Graphics
 
-- **Character screen editor** and **charset editor**: modes *TED hires* and *TED
-  multicolor*, with the TED's palette shown as 8 rows of 16 colors, one row per luminance.
+- **Character screen editor** and **charset editor**: modes *TED hires*, *TED
+  multicolor* and *TED ECM* (extended color mode), with the TED's palette shown as 8 rows of 16 colors, one row per luminance.
 - In TED multicolor mode, a character whose color has bit 3 set (colors 8-15 in each row) is
   multicolor. Its pixel pairs are 00 background, 01 multicolor 1, 10 multicolor 2 and 11 the
   character's color without bit 3 (the luminance stays).
 - New charsets start with the Plus/4's own characters, read from the KERNAL ROM in VICE
   (they are at $D000 there). Export writes raw characters for a 1 KB boundary: point bits
   2-7 of $FF13 at them and clear bit 2 of $FF12 to use characters from RAM.
-- *TED ECM* (extended color mode) opens read-only.
+- In *TED ECM*, only characters 0-63 are used, each on one of four backgrounds; see the
+  [character screen editor](screen-editor.md).
 
 ## Sample
 

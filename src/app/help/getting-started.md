@@ -31,16 +31,15 @@ test program with KickAss.jar, and looks for `x64sc` with `petcat` and `c1541` n
 says where to get what is missing. It never downloads or installs anything itself. Run it again
 from **Help > Setup Wizard…** or from Preferences.
 
-You can also set the paths yourself in **C64Wizard > Preferences…** (Cmd+,):
+You can also set the paths yourself in **C64Wizard > Preferences…** (Cmd+,), on the **General** tab:
 
 - **Kick Assembler (KickAss.jar):** the jar file in the Kick Assembler folder.
 - **Java:** the `java` program, for example `/opt/homebrew/opt/openjdk/bin/java`.
 - **VICE (x64sc):** the `x64sc` program inside the VICE folder.
-- **Show splash screen at startup:** the splash stays until you click anywhere: on it, in
-  the window, in another app or on the desktop (or press Esc, Return or Space). Turn it off
-  here, or start the app with `--no-splash`.
-- **Show minimap in source editors:** see [The source editor](source-editor.md).
 - **Run Setup Wizard…** checks the tools again.
+
+The splash screen stays until you click anywhere. Turn it off there too, or start the app with
+`--no-splash`. Every other setting is described in [Preferences](preferences.md).
 
 ## Next
 

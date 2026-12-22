@@ -46,4 +46,7 @@ As with screens, a map uses the C64's upper case set until you choose another on
 - **Raw charset** (2048 bytes),
 - **PNG image of the map**.
 
+The save window has **Include the file in the project**, on to start with, for everything but
+the PNG image; see [Projects and files](projects.md).
+
 The project element's target file is written again on every save.

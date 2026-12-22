@@ -49,7 +49,8 @@ two bytes are a load address.
   for any byte (`A9 ?? 8D 20 D0`), ASCII text, or PETSCII text. The bar shows "3 of 12".
   Cmd+E puts the selected bytes in the find field.
 - **Export** writes the selection (or the whole file) as Kick Assembler source (`.byte`
-  lines), a raw **.bin**, or a **.prg** with a load address you choose.
+  lines), a raw **.bin**, or a **.prg** with a load address you choose. The save window's
+  **Include the file in the project** adds the new file to the open project.
 
 The status line under the bytes shows the offset or address, the selection length, and the
 byte under the cursor as hex, decimal, binary and signed, plus the 16-bit word (low byte

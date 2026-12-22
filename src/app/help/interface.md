@@ -16,7 +16,7 @@ only the current tab. See
 
 | Part | What it shows |
 |---|---|
-| **Project** panel (left) | the project's files; double-click to open one, right-click for more. The main document is in bold |
+| **Project** panel (left) | the project's files; double-click to open one, right-click to show it in Finder, rename it, delete it and more. The main document is in bold |
 | **Tabs** (middle) | the open files: sources, graphics, disk images, byte editors |
 | **Output** panel (bottom) | what builds, runs and the debugger report |
 | **Problems** panel | build errors and warnings; click one to go to its line |
@@ -48,8 +48,12 @@ In a source tab, hold **Option** (⌥) and click:
 - The memory map is the C64's. For a VIC-20, Plus/4, PET or other project the page may describe
   something else at that address.
 
-More in [The source editor](source-editor.md), "Links and memory addresses"; every
-shortcut is in [Keyboard shortcuts](shortcuts.md).
+More in [The source editor](source-editor.md), "Links and memory addresses".
+
+## Your own keyboard shortcuts
+
+**Preferences > Keybindings** (Cmd+,) lists every menu command. Click one, then press the keys
+you want for it. The defaults and the rules are in [Keyboard shortcuts](shortcuts.md).
 
 ## Other mouse tricks in a source tab
 

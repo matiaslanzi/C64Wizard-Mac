@@ -31,5 +31,8 @@ instead. See [The debugger](debugger.md).
 - VICE has a monitor of its own, but you rarely need it: the [debugger](debugger.md) does
   the same from inside C64Wizard, with your source and labels.
 
+**Preferences > General > Run with** can start your programs in the
+[C64 65XE NES Debugger](c64-debugger.md) instead of VICE.
+
 If VICE does not start, check its location in Preferences (see
 [Setting up](getting-started.md)) and [Troubleshooting](troubleshooting.md).

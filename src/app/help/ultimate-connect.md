@@ -38,7 +38,8 @@ everything you can do once it is connected.
 ## Step 3: tell C64Wizard where it is
 
 1. Open **C64Wizard › Preferences** (Cmd+,) and choose the **Ultimate** tab. The optional
-   Ultimate page of the Setup Wizard has the same fields.
+   Ultimate page of the Setup Wizard has the same fields. **How to Connect…** there opens this
+   page.
 2. In **Address**, type the IP address, for example `192.168.1.64`. C64Wizard uses `http://`
    and port 80 unless you write them, for example `http://192.168.1.64:8080`. **Find** tries
    `ultimate.local` and the other usual names; it never scans your network.

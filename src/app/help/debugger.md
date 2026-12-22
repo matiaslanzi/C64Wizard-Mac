@@ -133,7 +133,7 @@ The box next to the address chooses which memory you see:
 - **CPU**: memory as the program sees it (the default).
 - **ram**: the RAM under the BASIC and KERNAL ROMs and the I/O area.
 - **rom**, **io**: the ROMs, and the chips' registers.
-- **vdc** (C128): the VDC's own 16K, where the 80-column screen ($0000) and its colors
+- **VDC (C128 80 columns)**: the VDC's own 16K, where the 80-column screen ($0000) and its colors
   ($0800) live.
 
 The list is VICE's, so it depends on the machine.
@@ -166,7 +166,7 @@ and the source line each instruction came from.
 
 ## Debugging in the C64 65XE NES Debugger
 
-When Preferences > Tools has **Debug with** set to the C64 65XE NES Debugger (Retro Debugger),
+When Preferences > General has **Debug with** set to the C64 65XE NES Debugger (Retro Debugger),
 Start Debugging opens your program there. With **Control the C64 65XE NES Debugger from
 C64Wizard's panels** on (the default), C64Wizard also drives it through its WebSockets server:
 

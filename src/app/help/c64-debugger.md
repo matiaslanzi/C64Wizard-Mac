@@ -20,8 +20,8 @@ C64Wizard looks for the app in these places:
 
 In **Preferences › General**:
 
-- **Debug (F5) with**: *VICE (built-in debugger)* or *C64 65XE NES Debugger*.
-- **Run (Cmd+R) with**: *VICE* or *C64 65XE NES Debugger*.
+- **Debug with** (F5): *VICE (built-in debugger)* or *C64 65XE NES Debugger*.
+- **Run with** (Cmd+R): *VICE* or *C64 65XE NES Debugger*.
 
 Both stay VICE until you change them.
 
@@ -31,7 +31,7 @@ When Start Debugging uses C64 65XE NES Debugger, C64Wizard first builds as usual
 - **source and labels** from Kick Assembler's debug file (`.dbg`). Without one, it passes the VICE label file;
 - **your breakpoints**: C64Wizard works out their addresses from the `.dbg` and writes them to `<program>.breakpoints.txt` next to the program.
 
-You debug in the C64 65XE NES Debugger window. C64Wizard's own Registers, Memory, Watches and Disassembly panels follow VICE only, and Output says so. **Stop Debugging** (Shift+F5) closes the debugger that C64Wizard started, and nothing else.
+You can debug in the C64 65XE NES Debugger window and from C64Wizard at the same time. With **Control the C64 65XE NES Debugger from C64Wizard's panels** on in Preferences (the default), Continue, Pause, Step Into and Step Over work from C64Wizard, and its Registers, Memory and Watches panels show the debugger's state. [The debugger](debugger.md) lists what works that way. With the option off, you debug in the debugger's own window only. **Stop Debugging** (Shift+F5) closes the debugger that C64Wizard started, and nothing else.
 
 BASIC programs load but don't start by themselves: type `RUN` in the emulator.
 
@@ -47,4 +47,4 @@ BASIC programs load but don't start by themselves: type `RUN` in the emulator.
 | `-d64 disk.d64 -autorundisk` | a disk, starting its first program |
 | `-tap` / `-crt` | tapes and cartridges |
 
-C64 65XE NES Debugger also has a WebSocket API for remote control, which is off by default. C64Wizard doesn't use it yet.
+C64Wizard's panels control the debugger through its WebSockets server. The server is off by default; C64Wizard turns it on in the debugger's settings file, and keeps a copy of that file, unless you turn the option off.

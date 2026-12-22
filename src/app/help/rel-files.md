@@ -21,7 +21,8 @@ Select a REL file and click **Records…**:
   keeps its length. Type hex in the hex column, or characters in the text column.
 - **Append Records…** adds empty records at the end.
 - **Import…** replaces the records with a binary file of fixed-size records (the last one is
-  padded with zeros). **Export…** writes the records one after another to a file.
+  padded with zeros). **Export…** writes the records one after another to a file,
+  and can include that file in the project.
 - **OK** writes the file back (one undo step); **Cancel** changes nothing.
 
 **Edit Bytes…** opens all the records as one block in the [byte editor](byte-editor.md);

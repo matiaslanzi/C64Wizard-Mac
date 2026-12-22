@@ -44,6 +44,12 @@ On a Mac keyboard, hold **fn** with F5, F9, F10 and F11, or turn on *Use F1, F2,
 standard function keys* in System Settings > Keyboard. macOS uses F11 for Show Desktop; change
 that in System Settings > Keyboard > Keyboard Shortcuts. The Debug menu and toolbar always work.
 
+## A shortcut does nothing, or runs another command
+
+It may have been changed. Look the command up in **Preferences > Keybindings**: changed shortcuts
+are in bold. **Use Default** puts one back, **Reset All** every one. See
+[Keyboard shortcuts](shortcuts.md).
+
 ## VICE stops answering while debugging
 
 The Output panel tells you after 5 seconds. Press Shift+F5 to end the session and F5 to start
@@ -54,6 +60,11 @@ monitor traffic is printed there.
 
 A bitmap with color clashes cannot be exported: use **Fix Clashes** in the
 [bitmap editor](bitmap-editor.md). Koala files must be multicolor and Art Studio files hires.
+
+## The build can't find a file I renamed
+
+Renaming a file in the Project panel doesn't change the sources that import it. Put the new name
+in their `#import` and `.import` lines; **Find in Project** (Shift+Cmd+F) finds them.
 
 ## Files I added to the build disk disappeared
 

@@ -50,11 +50,11 @@ configuration, on the CBM-II in the bank the code runs in).
 
 | Machine | Charset and screen modes | Palette | Characters of new files |
 |---|---|---|---|
-| C64, DTV, SuperCPU | C64 hires, multicolor | C64 | the C64's ROM |
-| VIC-20 | VIC-20 8x8, 8x16 | VIC-20 | the C64's ROM |
+| C64, DTV, SuperCPU | C64 hires, multicolor, ECM | C64 | the C64's ROM |
+| VIC-20 | VIC-20 8x8, 8x16 | VIC-20 | the VIC-20's ROM |
 | C128 | C64 modes; **C128 VDC 80x25** (80 columns) | VDC: 16 RGBI colors | the C128's ROM |
-| Plus/4, C16 | **TED hires**, **TED multicolor** | TED: 128 color bytes | the Plus/4's ROM |
-| PET, CBM-II | C64 hires (40 or 80 columns) | | the PET's or CBM-II's ROM |
+| Plus/4, C16 | **TED hires**, **TED multicolor**, **TED ECM** | TED: 128 color bytes | the Plus/4's ROM |
+| PET, CBM-II | C64 hires (40 or 80 columns); CBM-II 710/720: **CBM-II 7x0** (8x14) | | the PET's or CBM-II's ROM |
 
 The characters come from the VICE you installed (its `share/vice` folder): C64Wizard bundles
 no ROMs of these machines. Without VICE, new files start with the C64's characters. The

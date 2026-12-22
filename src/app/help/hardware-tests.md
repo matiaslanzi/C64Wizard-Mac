@@ -8,7 +8,7 @@ HardwareTests** for an example.
 
 **View › Hardware Tests** opens the dock. It lists the project folder's test files; **Open…**
 picks another. Choose **on the Ultimate** or **in VICE**, tick **Build first** to build the
-project before the tests, and click **Run**. **Stop** stops after the current step.
+project before the tests, and click **Run Tests**. **Stop** stops after the current step.
 
 Each test shows passed or failed, its time and, when it fails, why ("found 01", "not there
 after 3000 ms: the screen shows …"). A JUnit XML report is written to

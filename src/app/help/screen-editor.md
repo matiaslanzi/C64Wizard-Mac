@@ -66,11 +66,14 @@ A screen uses the C64's upper case set until you give it one:
 - **Kick Assembler source (screen only)** or **with charset**,
 - **Raw screen and color data**: the screen codes, then the colors,
 - **Raw charset** (2048 bytes),
-- **PNG image**.
-- **GIF image**: the screen at twice its size.
+- **PNG image**,
+- **GIF image**: the screen at twice its size,
 - **Animated GIF of all screens** (when the file has more than one): each screen is a frame,
   shown for the time you choose; it loops.
 
+The save window has **Include the file in the project**, on to start with, for everything but
+PNG and GIF pictures; see [Projects and files](projects.md).
+
 The project element's target file is written again every time you save (Cmd+S), so a program
-that imports it always builds with the newest screen. **Import… > Import screen** reads raw
-screen data back in.
+that imports it always builds with the newest screen. **Import… > Raw screen
+data (screen, then colors)…** reads raw screen data back in.

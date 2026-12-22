@@ -10,13 +10,17 @@ The **Project** panel on the left (View > Project) lists the files of the projec
 
 - **Double-click** a file (or select it and press Return) to open it in a tab.
 - **Right-click** a file for:
-  - **Open**, **Open With** and **Set as Main Document**.
+  - **Open**, **Open With > Byte Editor** and **Set as Main Document**.
   - **Open in Finder**: shows the file in its folder.
   - **Rename…**: renames the file on disk and in the project. Its tab, unsaved changes and
     breakpoints are kept. The extension stays the same. Sources that import the file by name
-    are not changed, so update their `#import` lines yourself.
+    are not changed, so update their `#import` lines yourself. A name that is already taken
+    in that folder is refused.
   - **Remove from Project**: only takes the file out of the project; it stays on disk.
   - **Delete…**: takes the file out of the project and moves it to the Trash, after asking.
+    Its tab closes, and unsaved changes in it are lost. To get the file back, take it out of
+    the Trash and add it to the project again.
+- A file that isn't on disk can't be shown in Finder, renamed or deleted: those are gray.
 - **Right-click** the empty space or the project name for **New File…** and **Add Files…**.
 
 The main document is shown in **bold**.
@@ -59,8 +63,8 @@ debugged in VICE at the same time.
 - **File > New Project…** (Shift+Cmd+N): a folder with a `.c64proj` and a starter `main.asm`.
 - **File > New File…** (Cmd+N): pick a type and a name. You can make a Kick Assembler source
   (`.asm`), a BASIC V2 program (`.bas`), a sprite set, a character set (from the C64's upper
-  case or lower case characters, or empty), a character screen, a map, a bitmap screen, or an
-  empty D64, D71, D81 or T64 image. The file is added to the project.
+  case or lower case characters, or empty), a character screen, a map, a bitmap screen, an
+  empty D64, G64, D71, D81, T64 or TAP image, or a binary file. The file is added to the project.
 - **Project > Add Files to Project…**: add files that already exist.
 - **File > Open File…** (Cmd+O): open a source, graphics file or disk image, in the project or not.
 - Drop files from Finder onto the window to open them; drop a `.c64proj` to open the project.
@@ -68,10 +72,16 @@ debugged in VICE at the same time.
 ## Exported files
 
 When an editor exports a file a program can use (source, raw data, a C64 picture format, a
-`.prg`), the save window has **Include the file in the project**. This works in the sprite,
-charset, screen, map, bitmap and byte editors, for the records of a REL file, and for files
-extracted from a disk or tape image. PNG and GIF pictures are only for viewing, so they
-don't have it.
+`.prg`), the save window has **Include the file in the project**. It is on to start with; turn it
+off to only write the file. This works in the sprite, charset, screen, map, bitmap and byte
+editors, for the records of a REL file, and for files extracted from a disk or tape image
+(**Include the files in the project**).
+
+- The option is there only when a project is open.
+- PNG and GIF pictures are only for viewing, so they don't have it.
+- For sprites and charsets there is a second option, **Export to this file again on every save**,
+  off to start with. It keeps the exported file up to date; see
+  [Sprite editor](sprite-editor.md).
 
 ## Opening and saving
 
@@ -83,8 +93,7 @@ don't have it.
 - When you close the window with unsaved changes, C64Wizard asks before throwing them away.
 
 Graphics files can export themselves every time you save them (for example a sprite set
-writes `sprites.asm`, which your program imports). Each editor's page explains how to set
-that up.
+writes `sprites.asm`, which your program imports). See "Exported files" above.
 
 ## C64 Studio projects
 

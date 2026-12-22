@@ -19,6 +19,7 @@ standard function keys* is on in System Settings > Keyboard.
 | Shift+Cmd+S | Save Project As… |
 | Cmd+W | Close Tab |
 | Shift+Cmd+W | Close Project |
+| Cmd+M | Minimize the window |
 | Cmd+, | Preferences |
 | Cmd+Q | Quit |
 
@@ -36,7 +37,7 @@ standard function keys* is on in System Settings > Keyboard.
 | Cmd+] / Cmd+[ | Indent / outdent (also Tab / Shift+Tab on selected lines) |
 | Ctrl+I or Shift+Cmd+I | Re-indent (assembler) |
 | Option+Cmd+R | Renumber Lines… (BASIC) |
-| Option+click | Open a web address in the browser, or a memory address in the Commodore Navigator memory map |
+| Option+click | Open a web address in the browser, a memory address in the Commodore Navigator memory map, or an opcode in its opcode table |
 
 ## Find and replace
 
@@ -89,6 +90,7 @@ standard function keys* is on in System Settings > Keyboard.
 
 - If another command had those keys, it loses them, and a line under the list says which one.
 - A shortcut needs Cmd or Ctrl, unless it is a function key: other keys are for typing.
+- Shortcuts that macOS uses itself, such as Cmd+H (Hide) and Cmd+Space (Spotlight), are refused.
 - **Remove** leaves a command without a shortcut. **Use Default** puts its own one back, and
   **Reset All** does that for every command. Changed shortcuts are in bold.
 - The gray ones (Undo, Redo, Cut, Copy, Paste, Preferences and Quit) are the same in every Mac

@@ -45,7 +45,7 @@ and 720 (see [CBM-II](cbm2.md)). This mode is C64Wizard's own; other tools can't
 machine, either **Uppercase / graphics** or **Lowercase / uppercase**. C64Wizard comes
 without ROMs (they are © Commodore Business Machines): every machine's character ROM is read
 from the VICE you installed (its `share/vice` folder). For the C64 you can also choose a ROM
-file in **Preferences > Tools > C64 character ROM**. Without VICE or that file, new charsets
+file in **Preferences > General > C64 character ROM**. Without VICE or that file, new charsets
 start empty and Load ROM Charset says what is missing. Machines whose ROM holds 128
 characters per set (Plus/4, PET, CBM-II) get the reversed ones as characters 128-255.
 
@@ -57,9 +57,11 @@ characters per set (Plus/4, PET, CBM-II) get the reversed ones as characters 128
 - **Raw binary** (2048 bytes), ready for `.import binary`,
 - **PNG** of the whole set.
 
-As with sprites, the save window can include a source or binary file in the project, and
-export to the same file again on every save. **Import…** reads a raw charset (8 bytes per character) starting at the selected
-character.
+For source and binary, the save window has two options, as for [sprites](sprite-editor.md):
+**Include the file in the project** (on to start with) and **Export to this file again on every
+save**. **Export… > Stop exporting on save** turns the second one off again.
+
+**Import…** reads a raw charset (8 bytes per character) starting at the selected character.
 
 ## Using a charset in your program
 

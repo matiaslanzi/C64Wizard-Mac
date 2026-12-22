@@ -5,6 +5,7 @@ index | Welcome
 getting-started | Setting up C64Wizard
 first-program | Your first program
 interface | The C64Wizard window
+preferences | Preferences
 Working with projects
 projects | Projects and files
 source-editor | The source editor

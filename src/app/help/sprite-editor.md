@@ -44,7 +44,6 @@ Click a slot to select it, then click a color in the palette to change that slot
 **Animation** plays a range of sprites one after another: set **From sprite**, **To sprite**
 and the **Speed** in milliseconds per frame, then click **Play**.
 
-
 ## Layers
 
 **Show Layers** opens the layers panel: arrangements of sprites over a background, to see how
@@ -58,6 +57,7 @@ several layers; they are saved in the sprite project.
 - Drag a sprite in the picture to move it. The first one in the list is in front, like sprite 0.
 - Export > **Animated GIF of the layers** makes each layer a frame, shown for its frame time
   (or the animation speed when that is 0).
+
 ## Export
 
 **Export…** writes all sprites as:
@@ -71,10 +71,12 @@ several layers; they are saved in the sprite project.
 - **Animated GIF**: the animation (From sprite to To sprite, at its speed) at four times the
   size, on the background color; it loops.
 
-For source and binary, the save window has two options. **Include the file in the
-project** adds it to the open project. **Export to this file again on every save** makes Cmd+S
-keep the exported file up to date, so your program always builds with the newest sprites. **Export… > Stop exporting on save**
-turns it off.
+For source and binary, the save window has two options:
+
+- **Include the file in the project** adds it to the open project. It is on to start with.
+- **Export to this file again on every save** makes Cmd+S keep the exported file up to date, so
+  your program always builds with the newest sprites. **Export… > Stop exporting on save**
+  turns it off again.
 
 **Import…** reads raw sprite data (64 bytes per sprite) into the set, starting at the selected
 sprite.

@@ -11,7 +11,7 @@ Studio's documentation.
 
 **No Commodore ROMs are included.** The character editors, the disk editor and the C64 font
 read the character ROMs (© Commodore Business Machines) from the VICE you installed, or from a
-file you choose in Preferences > Tools.
+file you choose in Preferences > General.
 
 C64 programs are built with **Kick Assembler** by Mads Nielsen
 ([theweb.dk/KickAssembler](http://theweb.dk/KickAssembler/)) and run in **VICE**, the

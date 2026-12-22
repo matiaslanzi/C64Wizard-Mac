@@ -16,7 +16,7 @@ colors. **Mode** picks one of:
 
 - Pick a pen color in the palette and draw with the left mouse button. A right click picks up
   the color under the mouse.
-- Tools: **Draw** (pixels), **Line**, **Rect** (outline), **Box** (filled), **Fill** and
+- Tools: **✎ Pencil** (pixels), **Line**, **Rect** (outline), **Box** (filled), **Fill** and
   **Select** (for Copy and Paste with Cmd+C and Cmd+V). A paste floats at first: drag it (or move it with the arrow keys) to where you want it.
   Return, or a click outside it, keeps it as one undo step; Esc or Undo takes it away. Choosing
   another tool or saving keeps it too.
@@ -52,9 +52,13 @@ programs (Koala is multicolor, Art Studio is hires).
 **Export…** writes:
 
 - **Kick Assembler source**,
-- raw **bitmap**, **screen** (the colors of each cell) and **color RAM** data,
+- raw **bitmap**, **screen** (the colors of each cell) and **color RAM** data, each in its own
+  file or all in one with the background color,
 - **Koala Painter (.kla)** for multicolor pictures, **Art Studio (.art)** for hires ones,
 - **PNG image**.
+
+The save window has **Include the file in the project**, on to start with, for everything but
+the PNG image; see [Projects and files](projects.md).
 
 The project element's target file is written again on every save.
 

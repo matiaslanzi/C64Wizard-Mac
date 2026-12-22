@@ -22,7 +22,7 @@ cross-linked (used by more than one file).
 | Button | What it does |
 |---|---|
 | **Add Files…** | copies files from your Mac onto the image (or drag them from Finder onto the list) |
-| **Extract…** | copies the selected files to a folder (or drag them to Finder) |
+| **Extract…** | copies the selected files to a folder (or drag them to Finder). **Include the files in the project** in the folder window adds them to the open project |
 | **Delete** | scratches the selected files |
 | **Rename…** | renames the selected file, up to 16 characters (or double-click it) |
 | **Move Up / Move Down** | changes the order of the directory |
