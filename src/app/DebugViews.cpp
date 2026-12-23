@@ -120,6 +120,7 @@ MemoryView::MemoryView(DebugSession* session, QWidget* parent) : QWidget(parent)
   wp->setToolTip(tr("Add a watchpoint: stop when the program writes to this address"));
   m_target = new QComboBox(this);
   m_target->setObjectName("comboMemoryTarget");
+  m_target->setSizeAdjustPolicy(QComboBox::AdjustToContents);   // "Ultimate" is added later
   m_target->addItem(tr("VICE"), int(Target::Vice));
   m_target->setToolTip(
       tr("Whose memory: VICE's (while paused in the debugger) or the C64 on the Ultimate (any time, "
@@ -140,7 +141,9 @@ MemoryView::MemoryView(DebugSession* session, QWidget* parent) : QWidget(parent)
   row->addWidget(m_target);
   row->addWidget(new QLabel(tr("Address:"), this));
   row->addWidget(m_address, 1);
+  // One of these two at a time (see the target box): banks are VICE's, Auto is the Ultimate's.
   row->addWidget(m_bank);
+  row->addWidget(m_auto);
   row->addWidget(go);
   row->addWidget(wp);
   connect(wp, &QPushButton::clicked, this, [this] {
@@ -176,6 +179,7 @@ MemoryView::MemoryView(DebugSession* session, QWidget* parent) : QWidget(parent)
   connect(m_target, &QComboBox::currentIndexChanged, this, [this] {
     const bool u = target() == Target::Ultimate;
     m_bank->setEnabled(!u);
+    m_bank->setVisible(!u);
     m_auto->setVisible(u);
     if (!u) m_auto->setChecked(false);
     m_shown.clear();

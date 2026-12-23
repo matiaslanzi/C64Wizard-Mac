@@ -39,6 +39,7 @@
 #include <QDockWidget>
 #include <QFile>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -409,8 +410,8 @@ private slots:
     QVERIFY(!mem->bankBox()->isEnabled());
     mem->addressEdit()->setText("$c000");
     mem->refresh();
-    QTRY_COMPARE(mem->hexView()->data().size(), 512);
-    QCOMPARE(mem->hexView()->data().left(32), m_fake->memory.mid(0xc000, 32));
+    QTRY_COMPARE(mem->hexView()->data().left(32), m_fake->memory.mid(0xc000, 32));   // after the read of $0400
+    QCOMPARE(mem->hexView()->data().size(), 512);
     QCOMPARE(m_fake->last("/v1/machine:readmem")->query.queryItemValue("address"), QString("C000"));
     QCOMPARE(m_fake->last("/v1/machine:readmem")->query.queryItemValue("length"), QString("512"));
     // writing asks once; "no" writes nothing and puts the bytes back
@@ -437,6 +438,14 @@ private slots:
     QCOMPARE(m_fake->last("/v1/machine:writemem")->query.queryItemValue("address"), QString("C001"));
     QCOMPARE(m_fake->memory.mid(0xc001, 2), QByteArray::fromHex("9998"));
     QTRY_VERIFY2(mem->statusLabel()->text().contains("at $c001 on the Ultimate"), qPrintable(mem->statusLabel()->text()));
+    // the Auto box has a place of its own in the row, over none of the other controls
+    QVERIFY(mem->autoRefreshBox()->isVisibleTo(mem));
+    QVERIFY(!mem->bankBox()->isVisibleTo(mem));   // VICE's banks: Auto takes their place
+    mem->resize(mem->minimumSizeHint().width(), 300);
+    mem->layout()->activate();   // the dock may be behind another tab, where Qt doesn't lay it out
+    for (QWidget* other : mem->findChildren<QWidget*>(Qt::FindDirectChildrenOnly))
+      if (other != mem->autoRefreshBox() && other->isVisibleTo(mem))
+        QVERIFY2(!other->geometry().intersects(mem->autoRefreshBox()->geometry()), qPrintable(other->objectName()));
     // auto refresh follows the C64
     mem->autoRefreshBox()->setChecked(true);
     m_fake->memory[0xc005] = char(0x55);
@@ -449,6 +458,7 @@ private slots:
     // back to VICE: the bank box again
     mem->setTarget(MemoryView::Target::Vice);
     QVERIFY(mem->bankBox()->isEnabled());
+    QVERIFY(mem->bankBox()->isVisibleTo(mem));
     QVERIFY(!mem->autoRefreshBox()->isVisible());
   }
 
